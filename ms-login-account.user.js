@@ -1,5 +1,11 @@
 // ==UserScript==
 // @name         Microsoft login: standaardaccount per profiel
+// @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
+// @version      0.1
+// @description  Kiest op de Microsoft-loginpagina automatisch het ingestelde account, per browserprofiel.
+// @author       vlam-tosti-kaas
+// @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/ms-login-account.user.js
+// @downloadURL  https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/ms-login-account.user.js
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        GM_getValue

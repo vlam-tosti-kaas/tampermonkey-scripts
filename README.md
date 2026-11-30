@@ -7,6 +7,7 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 | [helloid-provisioning.user.js](helloid-provisioning.user.js) | Stuurt je na het openen van HelloID direct door naar Provisioning. |
 | [ms-login-account.user.js](ms-login-account.user.js) | Kiest op de Microsoft-loginpagina automatisch een vooraf ingesteld account, per browserprofiel. |
 | [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een Open-knop naast referentievelden. |
+| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA of incident. |
 
 ## Installatie
 
@@ -15,6 +16,7 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
    - [helloid-provisioning.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/helloid-provisioning.user.js)
    - [ms-login-account.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/ms-login-account.user.js)
    - [snow-ui-improvements.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/snow-ui-improvements.user.js)
+   - [snow-preview.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/snow-preview.user.js)
 3. Klik op **Installeren**.
 
 Je kunt de code ook handmatig plakken via **Tampermonkey-dashboard → Nieuw script**.
@@ -153,5 +155,43 @@ Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waa
 | Change | `change_request.company` | Company |
 | Change | `change_request.requested_by` | Gebruiker (aanvrager) |
 | RIA | `u_ria.u_change_number` | Change |
+
+**Rechten (`@grant`):** `unsafeWindow`.
+
+---
+
+## ServiceNow Preview
+
+**Bestand:** `snow-preview.user.js`
+**Draait op:** `https://*.service-now.com/*`
+
+In lijsten komt achter links naar een CTASK, Change, RIA of incident een klein **i-bolletje**. Daarmee lees je de belangrijkste inhoud zonder het item te openen.
+
+| Item | Tabel | Toont |
+| --- | --- | --- |
+| CTASK | `change_task` | On hold explanation (indien gevuld) en de laatste 5 activities |
+| Change | `change_request` | Requested by met e-mailadres, On hold explanation (indien gevuld) en Description |
+| Incident | `incident` | Caller met e-mailadres en Description |
+| RIA | `u_ria` | Specification Proposal |
+
+**Werking**
+
+- Het script haalt de gegevens pas op als je op het bolletje klikt, via de REST Table API met je eigen sessie en rechten. Het leest alleen en slaat niets op.
+- Het paneel sluit met ✕, Esc of een klik ernaast.
+- Van HTML blijft alleen eenvoudige opmaak over, zoals koppen, lijsten en tabellen. Scripts, afbeeldingen en links vervallen.
+- Activities zijn de comments en work notes. Veldwijzigingen staan er niet bij.
+- Het script is gemaakt voor lijsten in de klassieke UI, niet voor Workspaces.
+
+**Instellingen (`PREVIEW`)**
+
+| Instelling | Betekenis |
+| --- | --- |
+| `buttonText` | Teken in het bolletje. Houd het bij één teken. |
+| `maxActivities` | Aantal activities dat wordt getoond. |
+| `panelWidth` | Maximale breedte van het paneel in pixels. |
+| `buttonColor` | CSS-kleur van het bolletje. |
+| `tables` | Per tabel de velden die worden getoond. Gekoppelde velden kunnen met een punt (`requested_by.email`). Het `type` is `inline` (label en waarde op één regel), `text`, `html`, `journal` (notities) of `onhold` (alleen als het veld gevuld is). |
+
+De tabel `u_ria` en het veld `u_specification_proposal` zijn omgevingsspecifiek.
 
 **Rechten (`@grant`):** `unsafeWindow`.

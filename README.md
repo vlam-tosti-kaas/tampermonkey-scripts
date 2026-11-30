@@ -6,6 +6,7 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 | --- | --- |
 | [helloid-provisioning.user.js](helloid-provisioning.user.js) | Stuurt je na het openen van HelloID direct door naar Provisioning. |
 | [ms-login-account.user.js](ms-login-account.user.js) | Kiest op de Microsoft-loginpagina automatisch een vooraf ingesteld account, per browserprofiel. |
+| [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een Open-knop naast referentievelden. |
 
 ## Installatie
 
@@ -13,9 +14,12 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 2. Open de raw-link van het script. Tampermonkey toont dan een installatiescherm:
    - [helloid-provisioning.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/helloid-provisioning.user.js)
    - [ms-login-account.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/ms-login-account.user.js)
+   - [snow-ui-improvements.user.js](https://github.com/vlam-tosti-kaas/tampermonkey-scripts/raw/main/snow-ui-improvements.user.js)
 3. Klik op **Installeren**.
 
 Je kunt de code ook handmatig plakken via **Tampermonkey-dashboard → Nieuw script**.
+
+> In Chromium-browsers (Chrome, Edge) moet je voor Tampermonkey mogelijk de **ontwikkelaarsmodus** aanzetten of **Gebruikersscripts toestaan** inschakelen in de extensie-instellingen.
 
 ### Updates
 
@@ -26,8 +30,6 @@ Heb je een script handmatig geplakt en daarna lokaal aangepast, dan overschrijft
 ## Bijdragen
 
 Verhoog bij elke wijziging aan een script het `@version`-nummer in de header (bijvoorbeeld `0.1` → `0.2`). Zonder ophoging krijgen gebruikers de wijziging niet via de automatische update.
-
-> In Chromium-browsers (Chrome, Edge) moet je voor Tampermonkey mogelijk de **ontwikkelaarsmodus** aanzetten of **Gebruikersscripts toestaan** inschakelen in de extensie-instellingen.
 
 ---
 
@@ -94,3 +96,50 @@ Dit account wordt gebruikt zolang je in een profiel nog niets hebt gekozen, en k
 | `eenmaligOverslaan` | `true` als de volgende login handmatig moet. |
 
 **Rechten (`@grant`):** `GM_getValue`, `GM_setValue`, `GM_registerMenuCommand`, `GM_unregisterMenuCommand`.
+
+---
+
+## ServiceNow UI Improvements
+
+**Bestand:** `snow-ui-improvements.user.js`
+**Draait op:** `https://*.service-now.com/*`
+
+Het script bevat twee verbeteringen voor ServiceNow. Ze worden opnieuw toegepast zodra de pagina verandert (`MutationObserver`), dus ook op inhoud die later wordt geladen. Wil je het script tot één omgeving beperken, pas dan `@match` aan.
+
+### On-hold-bolletjes in lijsten
+
+In tabellen met een kolom **On hold** vervangt het script de waarden door een gekleurd bolletje met tekst:
+
+| Waarde | Weergave |
+| --- | --- |
+| `true` | Rood bolletje, `On hold` |
+| `false` | Groen bolletje, `Open` |
+
+Andere waarden blijven ongewijzigd.
+
+**Instellingen (`ONHOLD`)**
+
+| Instelling | Betekenis |
+| --- | --- |
+| `columnName` | Kolomkop waarop wordt gezocht (hoofdletterongevoelig). |
+| `trueColor` / `falseColor` | CSS-kleur van het bolletje. |
+| `trueLabel` / `falseLabel` | Tekst naast het bolletje. |
+| `bgSelector` | Selector waarmee het script herkent dat een cel al een bolletje heeft. |
+
+### Open-knop naast referentievelden
+
+Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waarmee je het gekoppelde record direct opent.
+
+- De link bevat het actuele record, zodat Ctrl-klik, middelklik en het rechtermuismenu ook werken.
+- Het script leest de `sys_id` uit het veld op de pagina en anders via `g_form`. Daarvoor is `unsafeWindow` nodig.
+- Is het veld leeg, dan doet een gewone klik op de knop niets.
+
+**Instellingen (`OPEN_RECORD`)**
+
+| Instelling | Betekenis |
+| --- | --- |
+| `fields` | Velden die een knop krijgen: de `data-ref` van de (i)-knop. Standaard `change_task.change_request` en `change_task.change_request.u_ria_number`. |
+| `buttonText` | Tekst op de knop. |
+| `openInNewTab` | `true` opent bij een gewone klik een nieuw tabblad, `false` (standaard) hetzelfde venster. |
+
+**Rechten (`@grant`):** `unsafeWindow`.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow UI Improvements
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.2
+// @version      0.3
 // @description  On-hold bolletjes in lijsten + Open-record knop naast referentievelden
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-ui-improvements.user.js
@@ -69,7 +69,12 @@
   const OPEN_RECORD = {
     fields: [   // data-ref van de (i)-knop
       'change_task.change_request',
-      'change_task.change_request.u_ria_number'
+      'change_task.change_request.u_ria_number',
+      'change_request.u_ria_number',
+      'change_request.u_case_number',
+      'change_request.company',
+      'change_request.requested_by',
+      'u_ria.u_change_number'
     ],
     buttonText: 'Open',
     openInNewTab: false

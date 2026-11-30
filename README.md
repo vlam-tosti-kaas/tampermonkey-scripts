@@ -138,8 +138,20 @@ Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waa
 
 | Instelling | Betekenis |
 | --- | --- |
-| `fields` | Velden die een knop krijgen: de `data-ref` van de (i)-knop. Standaard `change_task.change_request` en `change_task.change_request.u_ria_number`. |
+| `fields` | Velden die een knop krijgen: de `data-ref` van de (i)-knop. Zie de standaardvelden hieronder. |
 | `buttonText` | Tekst op de knop. |
 | `openInNewTab` | `true` opent bij een gewone klik een nieuw tabblad, `false` (standaard) hetzelfde venster. |
+
+**Standaardvelden**
+
+| Formulier | Veld (`data-ref`) | Opent |
+| --- | --- | --- |
+| Change task | `change_task.change_request` | Change |
+| Change task | `change_task.change_request.u_ria_number` | RIA |
+| Change | `change_request.u_ria_number` | RIA |
+| Change | `change_request.u_case_number` | Case |
+| Change | `change_request.company` | Company |
+| Change | `change_request.requested_by` | Gebruiker (aanvrager) |
+| RIA | `u_ria.u_change_number` | Change |
 
 **Rechten (`@grant`):** `unsafeWindow`.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ServiceNow Preview
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.1
-// @description  Preview-knop achter links naar een CTASK, Change, RIA of incident in lijsten
+// @version      0.2
+// @description  Preview-knop achter links naar een CTASK, Change, RIA, incident of klant (Account Team Members) in lijsten
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
 // @downloadURL  https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
@@ -43,6 +43,14 @@
       u_ria: [
         { field: 'u_specification_proposal', label: 'Specification Proposal', type: 'html' }
       ]
+    },
+    // Klant: teamleden uit de related list "Account Team Members"
+    accountTeam: {
+      linkTables: ['core_company', 'customer_account'],
+      table: 'sn_customerservice_team_member',
+      accountField: 'account',
+      firstRole: 'Service Manager',
+      maxMembers: 50
     }
   };
 
@@ -50,7 +58,7 @@
   const PANEL_CLASS = 'tm-snow-preview-panel';
 
   const LINK = new RegExp(
-    '(?:^|[/=])(' + Object.keys(PREVIEW.tables).join('|') + ')\\.do\\?(?:[^#]*&)?sys_id=([0-9a-f]{32})', 'i');
+    '(?:^|[/=])(' + Object.keys(PREVIEW.tables).concat(PREVIEW.accountTeam.linkTables).join('|') + ')\\.do\\?(?:[^#]*&)?sys_id=([0-9a-f]{32})', 'i');
 
   // Kopregel van een notitie: "datum tijd - naam (soort)"
   const JOURNAL_HEADER =
@@ -163,6 +171,92 @@
     return el;
   }
 
+  // change: { title, url } van de change in dezelfde rij, of null
+  function renderTeam(members, change) {
+    if (!members.length) return createElement('div', 'tm-snow-preview-meta', 'Geen Account Team Members');
+
+    const first = PREVIEW.accountTeam.firstRole;
+    const role = m => String(m.responsibility || '').trim();
+    const sorted = members.slice().sort((a, b) =>
+      (role(b) === first) - (role(a) === first) || role(a).localeCompare(role(b)));
+
+    const el = createElement('div');
+    sorted.forEach(m => {
+      const entry = createElement('div', 'tm-snow-preview-entry');
+      entry.appendChild(createElement('div', 'tm-snow-preview-label', role(m) || 'Geen rol'));
+      entry.appendChild(createElement('div', '', m.user || 'Onbekend'));
+
+      if (m.email) entry.appendChild(createElement('div', '', m.email));
+      [['Telefoon', m.phone], ['Mobiel', m.mobile]].forEach(([label, number]) => {
+        if (!number) return;
+        const line = createElement('div', '', label + ': ');
+        const link = createElement('a', '', number);
+        link.href = 'tel:' + number.replace(/[^\d+]/g, '');
+        line.appendChild(link);
+        entry.appendChild(line);
+      });
+
+      if (m.email) {
+        const mail = [];
+        if (change) mail.push('subject=' + encodeURIComponent(change.title));
+        if (m.firstName) mail.push('body=' + encodeURIComponent('Hoi ' + m.firstName + ',\r\n\r\n'));
+        const mailParams = mail.length ? '?' + mail.join('&') : '';
+        const teamsParams = change ? '&message=' + encodeURIComponent(change.title) : '';
+
+        const actions = createElement('div', 'tm-snow-preview-actions');
+        actions.append(
+          actionLink('✉ Mail', 'mailto:' + m.email + mailParams, 'Nieuw mailbericht aan ' + m.email),
+          actionLink('💬 Teams-chat', 'https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(m.email) +
+            teamsParams, 'Teams-chat starten met ' + m.email));
+        if (change) actions.appendChild(copyLinkButton(change));
+        entry.appendChild(actions);
+      }
+
+      if (m.notes) entry.appendChild(createElement('div', 'tm-snow-preview-meta tm-snow-preview-text', m.notes));
+      el.appendChild(entry);
+    });
+    return el;
+  }
+
+  function actionLink(text, href, title) {
+    const a = createElement('a', 'tm-snow-preview-action', text);
+    a.href = href;
+    a.title = title;
+    if (href.startsWith('https:')) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    return a;
+  }
+
+  // Kopieert alleen de URL van de change naar het klembord
+  function copyLinkButton(change) {
+    const label = '🔗 Kopieer link';
+    // Een span in plaats van een button: ServiceNow geeft buttons een eigen stijl
+    const button = createElement('span', 'tm-snow-preview-action', label);
+    button.tabIndex = 0;
+    button.setAttribute('role', 'button');
+    button.title = 'Kopieer de link naar ' + change.title.split(' - ')[0];
+
+    let timer;
+    async function copy(ev) {
+      ev.preventDefault();
+      try {
+        await navigator.clipboard.writeText(change.url);
+        button.textContent = '✓ Gekopieerd';
+      } catch (e) {
+        button.textContent = '✗ Kopiëren mislukt';
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = label; }, 2000);
+    }
+    button.addEventListener('click', copy);
+    button.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') copy(ev);
+    });
+    return button;
+  }
+
   /* ============================================================
      Gegevens ophalen (alleen lezen)
      ============================================================ */
@@ -171,9 +265,74 @@
     const fields = new Set(sections.map(s => s.field));
     if (sections.some(s => s.type === 'onhold')) fields.add('on_hold');
 
-    const url = '/api/now/table/' + table + '/' + sysId +
-      '?sysparm_display_value=true&sysparm_exclude_reference_link=true&sysparm_fields=' + [...fields].join(',');
+    return fetchJson('/api/now/table/' + table + '/' + sysId +
+      '?sysparm_display_value=true&sysparm_exclude_reference_link=true&sysparm_fields=' + [...fields].join(','), signal);
+  }
 
+  async function fetchTeam(sysId, signal) {
+    const t = PREVIEW.accountTeam;
+    const rows = await fetchJson('/api/now/table/' + t.table +
+      '?sysparm_query=' + encodeURIComponent(t.accountField + '=' + sysId) +
+      '&sysparm_display_value=all&sysparm_exclude_reference_link=true' +
+      '&sysparm_fields=responsibility,user,u_notes&sysparm_limit=' + t.maxMembers, signal);
+
+    const get = (field, key) => String((field && field[key]) || '').trim();
+    const members = rows.map(r => ({
+      responsibility: get(r.responsibility, 'display_value'),
+      user: get(r.user, 'display_value'),
+      userId: get(r.user, 'value'),
+      notes: get(r.u_notes, 'display_value')
+    }));
+
+    // Dot-walken naar sys_user (user.email) levert hier niets op, daarom apart ophalen
+    const ids = [...new Set(members.map(m => m.userId).filter(Boolean))];
+    if (ids.length) {
+      try {
+        const users = await fetchJson('/api/now/table/sys_user?sysparm_query=' +
+          encodeURIComponent('sys_idIN' + ids.join(',')) +
+          '&sysparm_fields=sys_id,first_name,email,phone,mobile_phone&sysparm_limit=' + ids.length, signal);
+        const byId = new Map(users.map(u => [u.sys_id, u]));
+        members.forEach(m => {
+          const u = byId.get(m.userId) || {};
+          m.firstName = String(u.first_name || '').trim();
+          m.email = String(u.email || '').trim();
+          m.phone = String(u.phone || '').trim();
+          m.mobile = String(u.mobile_phone || '').trim();
+        });
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;   // anders: teamleden tonen zonder contactgegevens
+      }
+    }
+    return members;
+  }
+
+  // Zoekt de change in dezelfde rij en haalt de short description op.
+  // Titel: "CHG... - klant - short description"
+  async function fetchRowChange(row, customer, signal) {
+    let found = null;
+    row.querySelectorAll('a[href*="sys_id"]').forEach(a => {
+      const target = parseLink(a);
+      if (!found && target && target.table === 'change_request') found = { sysId: target.sysId, number: a.textContent.trim() };
+    });
+    if (!found) return null;
+
+    let number = found.number;
+    let description = '';
+    try {
+      const record = await fetchJson('/api/now/table/change_request/' + found.sysId +
+        '?sysparm_display_value=true&sysparm_fields=number,short_description', signal);
+      number = String(record.number || number).trim();
+      description = String(record.short_description || '').trim();
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;   // anders: zonder short description
+    }
+    return {
+      title: [number, customer, description].filter(Boolean).join(' - '),
+      url: location.origin + '/change_request.do?sys_id=' + found.sysId
+    };
+  }
+
+  async function fetchJson(url, signal) {
     const response = await fetch(url, {
       credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-UserToken': unsafeWindow.g_ck || '' },
@@ -226,7 +385,7 @@
     }
   }
 
-  async function openPanel(button, title, table, sysId) {
+  async function openPanel(button, title, table, sysId, row) {
     closePanel();
 
     const panel = createElement('div', PANEL_CLASS);
@@ -252,6 +411,17 @@
     panel.focus({ preventScroll: true });
 
     try {
+      if (PREVIEW.accountTeam.linkTables.includes(table)) {
+        const [members, change] = await Promise.all([
+          fetchTeam(sysId, controller.signal),
+          fetchRowChange(row, title, controller.signal)
+        ]);
+        if (controller.signal.aborted) return;
+        body.textContent = '';
+        body.appendChild(renderTeam(members, change));
+        return;
+      }
+
       const record = await fetchRecord(table, sysId, controller.signal);
       if (controller.signal.aborted) return;
       body.textContent = '';
@@ -311,7 +481,7 @@
       ev.preventDefault();
       ev.stopPropagation();
       if (current && current.button === button) closePanel();
-      else openPanel(button, a.textContent.trim(), target.table, target.sysId);
+      else openPanel(button, a.textContent.trim(), target.table, target.sysId, row);
     }
     button.addEventListener('click', toggle);
     button.addEventListener('keydown', ev => {
@@ -348,6 +518,15 @@
     .tm-snow-preview-text { white-space: pre-wrap; }
     .tm-snow-preview-entry { padding: 6px 0; border-top: 1px solid #eee; }
     .tm-snow-preview-meta { color: #666; font-size: 12px; }
+    .tm-snow-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+    /* !important: ServiceNow-stijlen voor links en knoppen overschrijven */
+    .tm-snow-preview-action { display: inline-block !important; box-sizing: border-box !important; height: auto !important;
+      min-height: 0 !important; margin: 0 !important; padding: 2px 10px !important; color: #fff !important;
+      background: ${PREVIEW.buttonColor} !important; border: 0 !important; border-radius: 10px !important;
+      box-shadow: none !important; font-style: normal !important; font-weight: normal !important; font-family: inherit !important;
+      font-size: 12px !important; line-height: 16px !important; text-decoration: none !important;
+      white-space: nowrap; cursor: pointer; user-select: none; }
+    .tm-snow-preview-action:hover, .tm-snow-preview-action:focus-visible { filter: brightness(1.15); }
     .tm-snow-preview-html td, .tm-snow-preview-html th { padding: 2px 6px; border: 1px solid #ccc; }
   `;
   document.head.appendChild(style);

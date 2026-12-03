@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ServiceNow Preview
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.2
-// @description  Preview-knop achter links naar een CTASK, Change, RIA, incident of klant (Account Team Members) in lijsten
+// @version      0.3
+// @description  Preview-knop achter links naar een CTASK, Change, RIA, incident of klant (Account Team Members) in lijsten, en naast Change-, RIA- en requester-velden op formulieren
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
 // @downloadURL  https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
@@ -51,10 +51,32 @@
       accountField: 'account',
       firstRole: 'Service Manager',
       maxMembers: 50
+    },
+    // Formulieren: preview-knop naast referentievelden (data-ref van de (i)-knop).
+    // show:   'requester' (requester van de change, optioneel + description) |
+    //         'ria' (Specification Proposal) | 'team' (Account Team Members van de klant)
+    // change: waar de change vandaan komt: 'record' (het formulier zelf), 'self' (dit veld)
+    //         of de data-ref van een ander veld op het formulier
+    formFields: {
+      'change_request.requested_by':             { show: 'requester', change: 'record' },
+      'change_task.change_request':              { show: 'requester', change: 'self', description: true },
+      'u_ria.u_change_number':                   { show: 'requester', change: 'self', description: true },
+      'change_request.u_ria_number':             { show: 'ria' },
+      'change_task.change_request.u_ria_number': { show: 'ria' },
+      'change_request.company':                  { show: 'team', change: 'record' },
+      'u_ria.u_change_number.company':           { show: 'team', change: 'u_ria.u_change_number' },
+      'change_task.change_request.company':      { show: 'team', change: 'change_task.change_request' }
+    },
+    // CTASK: extra regel "Company" (klant van de change) onder dit veld; alleen weergave, wordt niet opgeslagen
+    ctaskCompany: {
+      after: 'change_task.assigned_to',
+      changeRef: 'change_task.change_request',
+      label: 'Company'
     }
   };
 
   const BUTTON_CLASS = 'tm-snow-preview-btn';
+  const FORM_BUTTON_CLASS = 'tm-snow-preview-form-btn';
   const PANEL_CLASS = 'tm-snow-preview-panel';
 
   const LINK = new RegExp(
@@ -184,28 +206,14 @@
     sorted.forEach(m => {
       const entry = createElement('div', 'tm-snow-preview-entry');
       entry.appendChild(createElement('div', 'tm-snow-preview-label', role(m) || 'Geen rol'));
-      entry.appendChild(createElement('div', '', m.user || 'Onbekend'));
-
-      if (m.email) entry.appendChild(createElement('div', '', m.email));
-      [['Telefoon', m.phone], ['Mobiel', m.mobile]].forEach(([label, number]) => {
-        if (!number) return;
-        const line = createElement('div', '', label + ': ');
-        const link = createElement('a', '', number);
-        link.href = 'tel:' + number.replace(/[^\d+]/g, '');
-        line.appendChild(link);
-        entry.appendChild(line);
-      });
+      renderContact(entry, m);
 
       if (m.email) {
-        const mail = [];
-        if (change) mail.push('subject=' + encodeURIComponent(change.title));
-        if (m.firstName) mail.push('body=' + encodeURIComponent('Hoi ' + m.firstName + ',\r\n\r\n'));
-        const mailParams = mail.length ? '?' + mail.join('&') : '';
         const teamsParams = change ? '&message=' + encodeURIComponent(change.title) : '';
 
         const actions = createElement('div', 'tm-snow-preview-actions');
         actions.append(
-          actionLink('✉ Mail', 'mailto:' + m.email + mailParams, 'Nieuw mailbericht aan ' + m.email),
+          actionLink('✉ Mail', mailHref(m, change ? change.title : ''), 'Nieuw mailbericht aan ' + m.email),
           actionLink('💬 Teams-chat', 'https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(m.email) +
             teamsParams, 'Teams-chat starten met ' + m.email));
         if (change) actions.appendChild(copyLinkButton(change));
@@ -216,6 +224,61 @@
       el.appendChild(entry);
     });
     return el;
+  }
+
+  // Naam, e-mail en telefoonnummers van een persoon: { user, email, phone, mobile }
+  function renderContact(target, m) {
+    target.appendChild(createElement('div', '', m.user || 'Onbekend'));
+    if (m.email) target.appendChild(createElement('div', '', m.email));
+    [['Telefoon', m.phone], ['Mobiel', m.mobile]].forEach(([label, number]) => {
+      if (!number) return;
+      const line = createElement('div', '', label + ': ');
+      const link = createElement('a', '', number);
+      link.href = 'tel:' + number.replace(/[^\d+]/g, '');
+      line.appendChild(link);
+      target.appendChild(line);
+    });
+  }
+
+  // mailto met optioneel onderwerp en "Hoi [voornaam]," als begin van de body
+  function mailHref(m, subject) {
+    const params = [];
+    if (subject) params.push('subject=' + encodeURIComponent(subject));
+    if (m.firstName) params.push('body=' + encodeURIComponent('Hoi ' + m.firstName + ',\r\n\r\n'));
+    return 'mailto:' + m.email + (params.length ? '?' + params.join('&') : '');
+  }
+
+  // Requester van een change (bovenaan), optioneel gevolgd door de description.
+  // Geen Kopieer link: requesters zijn extern en kunnen niet bij deze omgeving.
+  function renderRequester(record, withDescription) {
+    const value = field => String(record[field] || '').trim();
+    const person = {
+      user: value('requested_by'),
+      firstName: value('requested_by.first_name'),
+      email: value('requested_by.email'),
+      phone: value('requested_by.phone'),
+      mobile: value('requested_by.mobile_phone')
+    };
+    const subject = [value('number'), value('short_description')].filter(Boolean).join(' - ');
+
+    const el = createElement('div', 'tm-snow-preview-section');
+    el.appendChild(createElement('div', 'tm-snow-preview-label', 'Requested by'));
+    if (person.user) renderContact(el, person);
+    else el.appendChild(createElement('div', 'tm-snow-preview-meta', 'Leeg'));
+
+    if (person.email) {
+      const actions = createElement('div', 'tm-snow-preview-actions');
+      actions.appendChild(actionLink('✉ Mail', mailHref(person, subject), 'Nieuw mailbericht aan ' + person.email));
+      el.appendChild(actions);
+    }
+
+    const nodes = [el];
+    if (withDescription) nodes.push(renderSection({ field: 'description', label: 'Description', type: 'text' }, record));
+    return nodes;
+  }
+
+  function renderRecord(table, record) {
+    return PREVIEW.tables[table].map(section => renderSection(section, record)).filter(Boolean);
   }
 
   function actionLink(text, href, title) {
@@ -306,29 +369,31 @@
     return members;
   }
 
-  // Zoekt de change in dezelfde rij en haalt de short description op.
-  // Titel: "CHG... - klant - short description"
-  async function fetchRowChange(row, customer, signal) {
+  // Zoekt de change in dezelfde rij
+  function fetchRowChange(row, customer, signal) {
     let found = null;
     row.querySelectorAll('a[href*="sys_id"]').forEach(a => {
       const target = parseLink(a);
       if (!found && target && target.table === 'change_request') found = { sysId: target.sysId, number: a.textContent.trim() };
     });
-    if (!found) return null;
+    return found ? fetchChangeInfo(found.sysId, found.number, customer, signal) : null;
+  }
 
-    let number = found.number;
+  // Haalt nummer en short description van een change op.
+  // Titel: "CHG... - klant - short description"
+  async function fetchChangeInfo(sysId, number, customer, signal) {
     let description = '';
     try {
-      const record = await fetchJson('/api/now/table/change_request/' + found.sysId +
+      const record = await fetchJson('/api/now/table/change_request/' + sysId +
         '?sysparm_display_value=true&sysparm_fields=number,short_description', signal);
-      number = String(record.number || number).trim();
+      number = String(record.number || number || '').trim();
       description = String(record.short_description || '').trim();
     } catch (e) {
       if (e.name === 'AbortError') throw e;   // anders: zonder short description
     }
     return {
       title: [number, customer, description].filter(Boolean).join(' - '),
-      url: location.origin + '/change_request.do?sys_id=' + found.sysId
+      url: location.origin + '/change_request.do?sys_id=' + sysId
     };
   }
 
@@ -385,7 +450,8 @@
     }
   }
 
-  async function openPanel(button, title, table, sysId, row) {
+  // load(signal) levert de inhoud van het paneel: één element of een lijst elementen
+  async function openPanel(button, title, load) {
     closePanel();
 
     const panel = createElement('div', PANEL_CLASS);
@@ -411,34 +477,62 @@
     panel.focus({ preventScroll: true });
 
     try {
-      if (PREVIEW.accountTeam.linkTables.includes(table)) {
-        const [members, change] = await Promise.all([
-          fetchTeam(sysId, controller.signal),
-          fetchRowChange(row, title, controller.signal)
-        ]);
-        if (controller.signal.aborted) return;
-        body.textContent = '';
-        body.appendChild(renderTeam(members, change));
-        return;
-      }
-
-      const record = await fetchRecord(table, sysId, controller.signal);
+      const content = await load(controller.signal);
       if (controller.signal.aborted) return;
       body.textContent = '';
-      PREVIEW.tables[table].forEach(section => {
-        const el = renderSection(section, record);
-        if (el) body.appendChild(el);
-      });
+      body.append(...[].concat(content).filter(Boolean));
     } catch (e) {
       if (controller.signal.aborted) return;
       body.textContent = e.message;
     }
   }
 
+  // Preview vanuit een lijst; row is de tabelrij met de link
+  function loadListPreview(table, sysId, title, row) {
+    return async signal => {
+      if (PREVIEW.accountTeam.linkTables.includes(table)) {
+        const [members, change] = await Promise.all([
+          fetchTeam(sysId, signal),
+          fetchRowChange(row, title, signal)
+        ]);
+        return renderTeam(members, change);
+      }
+      return renderRecord(table, await fetchRecord(table, sysId, signal));
+    };
+  }
+
+  // Preview vanaf een formulierveld. fieldId: sys_id in het veld; changeId: sys_id van de change;
+  // customer: de getoonde klantnaam (alleen bij show 'team')
+  function loadFormPreview(config, fieldId, changeId, customer) {
+    const empty = text => createElement('div', 'tm-snow-preview-meta', text);
+    return async signal => {
+      if (config.show === 'ria') {
+        if (!fieldId) return empty('Geen RIA gekoppeld');
+        return renderRecord('u_ria', await fetchRecord('u_ria', fieldId, signal));
+      }
+
+      if (config.show === 'team') {
+        if (!fieldId) return empty('Geen klant gekoppeld');
+        const [members, change] = await Promise.all([
+          fetchTeam(fieldId, signal),
+          changeId ? fetchChangeInfo(changeId, '', customer, signal) : null
+        ]);
+        return renderTeam(members, change);
+      }
+
+      if (!changeId) return empty('Geen change gekoppeld');
+      const fields = ['number', 'short_description', 'description', 'requested_by', 'requested_by.first_name',
+        'requested_by.email', 'requested_by.phone', 'requested_by.mobile_phone'];
+      const record = await fetchJson('/api/now/table/change_request/' + changeId +
+        '?sysparm_display_value=true&sysparm_exclude_reference_link=true&sysparm_fields=' + fields.join(','), signal);
+      return renderRequester(record, config.description);
+    };
+  }
+
   // Capture, zodat dit ook werkt als ServiceNow events tegenhoudt
   document.addEventListener('mousedown', ev => {
     if (!current || !(ev.target instanceof Element)) return;
-    if (current.panel.contains(ev.target) || ev.target.closest('.' + BUTTON_CLASS)) return;
+    if (current.panel.contains(ev.target) || ev.target.closest('.' + BUTTON_CLASS + ', .' + FORM_BUTTON_CLASS)) return;
     closePanel();
   }, true);
 
@@ -467,13 +561,28 @@
     const row = a.closest('tr');
     if (row.querySelector('.' + BUTTON_CLASS + '[data-sys-id="' + target.sysId + '"]')) return;
 
-    // Een span in plaats van een button: ServiceNow geeft buttons een eigen (grotere) stijl
-    const button = createElement('span', BUTTON_CLASS, PREVIEW.buttonText);
-    button.tabIndex = 0;
-    button.setAttribute('role', 'button');
-    button.title = 'Preview ' + a.textContent.trim();
-    button.setAttribute('aria-label', button.title);
+    const title = a.textContent.trim();
+    const button = makePreviewButton('Preview ' + title, btn =>
+      openPanel(btn, title, loadListPreview(target.table, target.sysId, title, row)));
     button.dataset.sysId = target.sysId;
+    a.insertAdjacentElement('afterend', button);
+  }
+
+  // open(button) wordt aangeroepen als het paneel open moet.
+  // onForm: een knop in de stijl van de (i)-knop van ServiceNow, anders een klein bolletje voor lijsten.
+  function makePreviewButton(title, open, onForm) {
+    let button;
+    if (onForm) {
+      button = createElement('button', 'btn btn-default btn-ref icon icon-info ' + FORM_BUTTON_CLASS);
+      button.type = 'button';
+    } else {
+      // Een span in plaats van een button: ServiceNow geeft buttons een eigen (grotere) stijl
+      button = createElement('span', BUTTON_CLASS, PREVIEW.buttonText);
+      button.tabIndex = 0;
+      button.setAttribute('role', 'button');
+    }
+    button.title = title;
+    button.setAttribute('aria-label', title);
 
     // Voorkom dat ServiceNow de cel gaat bewerken of de link volgt
     ['mousedown', 'dblclick'].forEach(evt => button.addEventListener(evt, ev => ev.stopPropagation()));
@@ -481,18 +590,143 @@
       ev.preventDefault();
       ev.stopPropagation();
       if (current && current.button === button) closePanel();
-      else openPanel(button, a.textContent.trim(), target.table, target.sysId, row);
+      else open(button);
     }
     button.addEventListener('click', toggle);
-    button.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter' || ev.key === ' ') toggle(ev);
-    });
+    // Een echte button reageert zelf al op Enter en spatie
+    if (!onForm) {
+      button.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') toggle(ev);
+      });
+    }
+    return button;
+  }
 
-    a.insertAdjacentElement('afterend', button);
+  /* ============================================================
+     Knoppen op formulieren
+     ============================================================ */
+  const SYS_ID = /^[0-9a-f]{32}$/i;
+
+  // Zelfde aanpak als snow-ui-improvements: verborgen veld, anders g_form
+  function getFieldSysId(ref, table) {
+    const el = document.getElementById(ref) || document.getElementsByName(ref)[0];
+    if (el && SYS_ID.test(el.value || '')) return el.value;
+    try {
+      const gf = unsafeWindow.g_form;
+      if (gf) {
+        const value = gf.getValue(ref.startsWith(table + '.') ? ref.slice(table.length + 1) : ref);
+        if (SYS_ID.test(value || '')) return value;
+      }
+    } catch (e) { /* negeren */ }
+    return '';
+  }
+
+  function getRecordSysId() {
+    try {
+      const value = unsafeWindow.g_form && unsafeWindow.g_form.getUniqueValue();
+      if (SYS_ID.test(value || '')) return value;
+    } catch (e) { /* negeren */ }
+    const el = document.getElementById('sys_uniqueValue');
+    return el && SYS_ID.test(el.value || '') ? el.value : '';
+  }
+
+  function getDisplayValue(ref) {
+    const display = document.getElementById('sys_display.' + ref);
+    return display ? display.value.trim() : '';
+  }
+
+  function getFormTitle(ref, config) {
+    if (config.show === 'requester' && config.change === 'record') {
+      try {
+        const number = unsafeWindow.g_form && unsafeWindow.g_form.getValue('number');
+        if (number) return number;
+      } catch (e) { /* negeren */ }
+      return 'Requested by';
+    }
+    return getDisplayValue(ref) || 'Preview';
+  }
+
+  function getChangeSysId(ref, table, config) {
+    if (config.change === 'record') return getRecordSysId();
+    if (config.change === 'self') return getFieldSysId(ref, table);
+    return config.change ? getFieldSysId(config.change, table) : '';
+  }
+
+  const FORM_LABELS = {
+    ria: 'Preview Specification Proposal',
+    team: 'Preview Account Team Members',
+    requester: 'Preview requester'
+  };
+
+  function addFormPreviewButton(infoBtn) {
+    if (infoBtn.dataset.tmPreviewAdded) return;
+    const ref = infoBtn.getAttribute('data-ref');
+    const config = PREVIEW.formFields[ref];
+    if (!config) return;
+    const table = infoBtn.getAttribute('data-table');
+
+    const label = FORM_LABELS[config.show] + (config.description ? ' en description' : '');
+    const button = makePreviewButton(label, btn => {
+      // sys_id's pas bij het klikken lezen: velden kunnen intussen gewijzigd zijn
+      const fieldId = getFieldSysId(ref, table);
+      const changeId = getChangeSysId(ref, table, config);
+      openPanel(btn, getFormTitle(ref, config), loadFormPreview(config, fieldId, changeId, getDisplayValue(ref)));
+    }, true);
+
+    // Achteraan in de veldregel, dus ook na de Open-knop van snow-ui-improvements.
+    // Knoppenkolom als flex-rij met vaste tussenruimte (zelfde class als in snow-ui-improvements)
+    const addons = infoBtn.parentElement.parentElement;
+    addons.classList.add('tm-snow-addons');
+    addons.appendChild(button);
+    infoBtn.dataset.tmPreviewAdded = '1';
+  }
+
+  // CTASK heeft geen Company-veld: voeg een regel in dezelfde opmaak als de velden van ServiceNow toe
+  const COMPANY_ROW_ID = 'tm-snow-preview-company';
+
+  function addCtaskCompanyRow() {
+    const cfg = PREVIEW.ctaskCompany;
+    const anchor = document.getElementById('element.' + cfg.after);
+    if (!anchor || document.getElementById(COMPANY_ROW_ID)) return;
+
+    const row = createElement('div', 'form-group');
+    row.id = COMPANY_ROW_ID;
+    const labelWrap = createElement('div');
+    const label = createElement('label', 'col-xs-12 col-md-3 col-lg-4 control-label');
+    label.appendChild(createElement('span', 'label-text', cfg.label));
+    labelWrap.appendChild(label);
+
+    const controls = createElement('div', 'col-xs-10 col-sm-9 col-md-6 col-lg-5 form-field input_controls');
+    const input = createElement('input', 'form-control disabled');
+    input.readOnly = true;
+    input.value = 'Laden…';
+    input.setAttribute('aria-label', cfg.label);
+    controls.appendChild(input);
+
+    const changeId = getFieldSysId(cfg.changeRef, 'change_task');
+    const company = { id: '', name: '' };
+    const addons = createElement('div', 'col-xs-2 col-sm-3 col-lg-2 form-field-addons');
+    addons.appendChild(makePreviewButton('Preview Account Team Members', btn =>
+      openPanel(btn, company.name || cfg.label, loadFormPreview({ show: 'team' }, company.id, changeId, company.name)), true));
+
+    row.append(labelWrap, controls, addons);
+    anchor.insertAdjacentElement('afterend', row);
+
+    if (!changeId) { input.value = 'Geen change gekoppeld'; return; }
+    fetchJson('/api/now/table/change_request/' + changeId +
+      '?sysparm_display_value=all&sysparm_exclude_reference_link=true&sysparm_fields=company')
+      .then(record => {
+        company.id = String((record.company && record.company.value) || '');
+        company.name = String((record.company && record.company.display_value) || '').trim();
+        input.value = company.name || 'Leeg';
+      })
+      .catch(e => { input.value = e.message; });
   }
 
   function run() {
     document.querySelectorAll('tbody td a[href*="sys_id"]').forEach(addPreviewButton);
+    document.querySelectorAll('button[data-type="reference_popup"][data-ref]').forEach(addFormPreviewButton);
+    addCtaskCompanyRow();
   }
 
   /* ============================================================
@@ -505,6 +739,15 @@
       color: #fff; background: ${PREVIEW.buttonColor}; border: 1px solid ${PREVIEW.buttonColor}; border-radius: 50%;
       cursor: pointer; }
     .${BUTTON_CLASS}:hover, .${BUTTON_CLASS}:focus-visible { box-shadow: 0 0 0 1px ${PREVIEW.buttonColor}; }
+    /* Op formulieren: de (i)-knop van ServiceNow, maar oranje */
+    .${FORM_BUTTON_CLASS} { color: ${PREVIEW.buttonColor} !important;
+      border-color: ${PREVIEW.buttonColor} !important; }
+    .${FORM_BUTTON_CLASS}:hover, .${FORM_BUTTON_CLASS}:focus-visible { color: #fff !important;
+      background: ${PREVIEW.buttonColor} !important; }
+    /* Knoppenkolom: flex met vaste tussenruimte, zodat alle knoppen even ver uit elkaar staan.
+       Dezelfde regels staan in snow-ui-improvements, zodat het met één of beide scripts klopt. */
+    .tm-snow-addons { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 4px; }
+    .tm-snow-addons > * { margin: 0 !important; float: none !important; }
     .${PANEL_CLASS} { position: fixed; z-index: 100000; display: flex; flex-direction: column; box-sizing: border-box;
       color: #222; background: #fff; border: 1px solid #999; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
       font-size: 13px; line-height: 1.4; text-align: start; outline: none; }

@@ -6,8 +6,8 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 | --- | --- |
 | [helloid-provisioning.user.js](helloid-provisioning.user.js) | Stuurt je na het openen van HelloID direct door naar Provisioning. |
 | [ms-login-account.user.js](ms-login-account.user.js) | Kiest op de Microsoft-loginpagina automatisch een vooraf ingesteld account, per browserprofiel. |
-| [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een Open-knop naast referentievelden. |
-| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA, incident of klant. Bij een klant toont het de Account Team Members met knoppen voor mail en Teams. |
+| [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een groene Open-knop (↗) naast referentievelden. |
+| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA, incident of klant. Bij een klant toont het de Account Team Members met knoppen voor mail en Teams. Op formulieren toont het de requester van een change, de Description, de Specification Proposal of de Account Team Members. |
 
 ## Installatie
 
@@ -130,7 +130,7 @@ Andere waarden blijven ongewijzigd.
 
 ### Open-knop naast referentievelden
 
-Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waarmee je het gekoppelde record direct opent.
+Naast de (i)-knop van de ingestelde referentievelden komt een groene knop **↗** (Open record), waarmee je het gekoppelde record direct opent. De knop heeft dezelfde vorm als de (i)-knop van ServiceNow; de groene kleur laat zien dat hij door het script is toegevoegd.
 
 - De link bevat het actuele record, zodat Ctrl-klik, middelklik en het rechtermuismenu ook werken.
 - Het script leest de `sys_id` uit het veld op de pagina en anders via `g_form`. Daarvoor is `unsafeWindow` nodig.
@@ -141,7 +141,8 @@ Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waa
 | Instelling | Betekenis |
 | --- | --- |
 | `fields` | Velden die een knop krijgen: de `data-ref` van de (i)-knop. Zie de standaardvelden hieronder. |
-| `buttonText` | Tekst op de knop. |
+| `buttonText` | Teken op de knop (standaard `↗`). |
+| `buttonColor` | CSS-kleur van de knop (standaard groen). |
 | `openInNewTab` | `true` opent bij een gewone klik een nieuw tabblad, `false` (standaard) hetzelfde venster. |
 
 **Standaardvelden**
@@ -199,13 +200,36 @@ Staat er in dezelfde rij een **change**, dan vult het script die in:
 
 Het bericht wordt niet automatisch verstuurd. De e-mail en de telefoonnummers haalt het script apart op uit `sys_user`, omdat dot-walken vanaf de teamledentabel geen gegevens oplevert.
 
+### Formulieren
+
+Op formulieren komt een oranje (i)-knop, in dezelfde stijl als die van ServiceNow, achteraan in de regel van een aantal referentievelden, dus ook na de groene Open-knop (↗) van [ServiceNow UI Improvements](#servicenow-ui-improvements):
+
+| Formulier | Naast veld | Toont |
+| --- | --- | --- |
+| Change | Requested by | Requester van deze change |
+| CTASK | Change request | Requester en Description van de change |
+| RIA | Change number | Requester en Description van de change |
+| Change | RIA number | Specification Proposal van de RIA |
+| CTASK | RIA number | Specification Proposal van de RIA |
+| Change | Company | Account Team Members van de klant |
+| RIA | Company (Change number → Company) | Account Team Members van de klant |
+| CTASK | Company (extra regel onder Assigned to, zie hieronder) | Account Team Members van de klant |
+
+Een CTASK heeft geen Company-veld. Het script voegt daarom onder **Assigned to** een alleen-lezen regel **Company** toe, met de klant van de change. Die regel is alleen weergave en wordt niet opgeslagen. De plek en het label stel je in met `ctaskCompany`.
+
+Het requester-blok staat bovenaan en toont naam, e-mailadres, telefoon en mobiel, met een knop **✉ Mail**: een nieuwe mail met onderwerp `CHG0012345 - Short description` en een body die begint met `Hoi [voornaam],`. Er is geen Teams- of Kopieer-link-knop, omdat requesters extern zijn en niet bij deze omgeving kunnen.
+
+De Account Team Members op een formulier werken zoals [bij de klant in een lijst](#klant-account-team-members), met de change van het formulier in het onderwerp.
+
+Is het veld leeg, dan toont het paneel *Geen change gekoppeld*, *Geen RIA gekoppeld* of *Geen klant gekoppeld*.
+
 **Werking**
 
 - Het script haalt de gegevens pas op als je op het bolletje klikt, via de REST Table API met je eigen sessie en rechten. Het leest alleen en slaat niets op.
 - Het paneel sluit met ✕, Esc of een klik ernaast.
 - Van HTML blijft alleen eenvoudige opmaak over, zoals koppen, lijsten en tabellen. Scripts, afbeeldingen en links vervallen.
 - Activities zijn de comments en work notes. Veldwijzigingen staan er niet bij.
-- Het script is gemaakt voor lijsten in de klassieke UI, niet voor Workspaces.
+- Het script is gemaakt voor lijsten en formulieren in de klassieke UI, niet voor Workspaces.
 
 **Instellingen (`PREVIEW`)**
 
@@ -220,6 +244,8 @@ Het bericht wordt niet automatisch verstuurd. De e-mail en de telefoonnummers ha
 | `accountTeam.table` / `accountField` | Tabel met de teamleden en het veld dat naar de klant verwijst. |
 | `accountTeam.firstRole` | Rol die bovenaan staat (standaard `Service Manager`). |
 | `accountTeam.maxMembers` | Maximaal aantal teamleden dat wordt opgehaald. |
+| `formFields` | Formuliervelden die een bolletje krijgen, op `data-ref` van de (i)-knop. `show` is `requester`, `ria` (Specification Proposal) of `team` (Account Team Members). `change` geeft aan waar de change vandaan komt: `record` (het formulier zelf), `self` (dit veld) of de `data-ref` van een ander veld. `description: true` toont ook de Description. |
+| `ctaskCompany` | Extra Company-regel op de CTASK: `after` (veld waaronder de regel komt), `changeRef` (veld met de change) en `label`. |
 
 De tabel `u_ria`, het veld `u_specification_proposal` en het notitieveld `u_notes` van teamleden zijn omgevingsspecifiek. De klantpreview vereist de CSM-module (Customer Service Management).
 

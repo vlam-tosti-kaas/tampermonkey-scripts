@@ -7,7 +7,7 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 | [helloid-provisioning.user.js](helloid-provisioning.user.js) | Stuurt je na het openen van HelloID direct door naar Provisioning. |
 | [ms-login-account.user.js](ms-login-account.user.js) | Kiest op de Microsoft-loginpagina automatisch een vooraf ingesteld account, per browserprofiel. |
 | [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een Open-knop naast referentievelden. |
-| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA of incident. |
+| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA, incident of klant. Bij een klant toont het de Account Team Members met knoppen voor mail en Teams. |
 
 ## Installatie
 
@@ -165,7 +165,7 @@ Naast de (i)-knop van de ingestelde referentievelden komt een knop **Open**, waa
 **Bestand:** `snow-preview.user.js`
 **Draait op:** `https://*.service-now.com/*`
 
-In lijsten komt achter links naar een CTASK, Change, RIA of incident een klein **i-bolletje**. Daarmee lees je de belangrijkste inhoud zonder het item te openen.
+In lijsten komt achter links naar een CTASK, Change, RIA, incident of klant een klein **i-bolletje**. Daarmee lees je de belangrijkste inhoud zonder het item te openen.
 
 | Item | Tabel | Toont |
 | --- | --- | --- |
@@ -173,6 +173,31 @@ In lijsten komt achter links naar een CTASK, Change, RIA of incident een klein *
 | Change | `change_request` | Requested by met e-mailadres, On hold explanation (indien gevuld) en Description |
 | Incident | `incident` | Caller met e-mailadres en Description |
 | RIA | `u_ria` | Specification Proposal |
+| Klant | `core_company` / `customer_account` | Account Team Members (zie hieronder) |
+
+### Klant: Account Team Members
+
+Achter de klantnaam toont de preview alle teamleden uit het tabblad **Account Team Members** (tabel `sn_customerservice_team_member`). De **Service Manager** staat bovenaan; de rest is gesorteerd op rol.
+
+Per teamlid zie je:
+
+- rol en naam;
+- e-mailadres, telefoon en mobiel (uit het gebruikersrecord, als die gevuld zijn); telefoonnummers zijn klikbaar (`tel:`);
+- de notitie bij het teamlid (vaak een telefoonnummer of toelichting);
+- knoppen, als het teamlid een e-mailadres heeft:
+
+| Knop | Doet |
+| --- | --- |
+| ✉ Mail | Opent een nieuwe mail. De body begint met `Hoi [voornaam],`. |
+| 💬 Teams-chat | Opent een Teams-chat met dit teamlid (nieuw tabblad, daarna de vraag om Teams te openen). |
+| 🔗 Kopieer link | Kopieert de URL van de change naar je klembord. |
+
+Staat er in dezelfde rij een **change**, dan vult het script die in:
+
+- onderwerp van de mail en tekst in de Teams-chat: `CHG0012345 - Klantnaam - Short description`;
+- de knop **Kopieer link** verschijnt alleen als er een change in de rij staat.
+
+Het bericht wordt niet automatisch verstuurd. De e-mail en de telefoonnummers haalt het script apart op uit `sys_user`, omdat dot-walken vanaf de teamledentabel geen gegevens oplevert.
 
 **Werking**
 
@@ -191,7 +216,11 @@ In lijsten komt achter links naar een CTASK, Change, RIA of incident een klein *
 | `panelWidth` | Maximale breedte van het paneel in pixels. |
 | `buttonColor` | CSS-kleur van het bolletje. |
 | `tables` | Per tabel de velden die worden getoond. Gekoppelde velden kunnen met een punt (`requested_by.email`). Het `type` is `inline` (label en waarde op één regel), `text`, `html`, `journal` (notities) of `onhold` (alleen als het veld gevuld is). |
+| `accountTeam.linkTables` | Tabellen waarvan links een klantpreview krijgen. |
+| `accountTeam.table` / `accountField` | Tabel met de teamleden en het veld dat naar de klant verwijst. |
+| `accountTeam.firstRole` | Rol die bovenaan staat (standaard `Service Manager`). |
+| `accountTeam.maxMembers` | Maximaal aantal teamleden dat wordt opgehaald. |
 
-De tabel `u_ria` en het veld `u_specification_proposal` zijn omgevingsspecifiek.
+De tabel `u_ria`, het veld `u_specification_proposal` en het notitieveld `u_notes` van teamleden zijn omgevingsspecifiek. De klantpreview vereist de CSM-module (Customer Service Management).
 
 **Rechten (`@grant`):** `unsafeWindow`.

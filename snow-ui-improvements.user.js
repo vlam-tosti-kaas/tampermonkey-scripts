@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ServiceNow UI Improvements
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.3
+// @version      0.4
 // @description  On-hold bolletjes in lijsten + Open-record knop naast referentievelden
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-ui-improvements.user.js
@@ -76,9 +76,13 @@
       'change_request.requested_by',
       'u_ria.u_change_number'
     ],
-    buttonText: 'Open',
+    buttonText: '↗',
+    buttonColor: '#2e9e44',   // groen: duidelijk anders dan de (blauwe) knoppen van ServiceNow
     openInNewTab: false
   };
+
+  const OPEN_BUTTON_CLASS = 'tm-open-record-btn';
+  const ADDONS_CLASS = 'tm-snow-addons';
 
   const SYS_ID = /^[0-9a-f]{32}$/i;
 
@@ -105,11 +109,12 @@
     if (!OPEN_RECORD.fields.includes(ref) || !form) return;
 
     const a = document.createElement('a');
-    a.className = 'btn btn-default';
+    // Zelfde vorm als de (i)-knop van ServiceNow, maar groen
+    a.className = 'btn btn-default btn-ref ' + OPEN_BUTTON_CLASS;
     a.href = '#';
     a.textContent = OPEN_RECORD.buttonText;
-    a.title = 'Open Record';
-    a.style.marginInlineStart = '4px';
+    a.title = 'Open record';
+    a.setAttribute('aria-label', 'Open record');
 
     // Zet de echte URL klaar, zodat Ctrl-klik, middelklik en rechtermuisknop werken
     function updateHref() {
@@ -134,6 +139,8 @@
     });
 
     infoBtn.parentElement.insertAdjacentElement('afterend', a);
+    // Knoppenkolom als flex-rij met vaste tussenruimte (zelfde class als in snow-preview)
+    infoBtn.parentElement.parentElement.classList.add(ADDONS_CLASS);
     infoBtn.dataset.tmOpenAdded = '1';
   }
 
@@ -148,6 +155,19 @@
     onHoldDots();
     openRecordButtons();
   }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    /* Knoppenkolom: flex met vaste tussenruimte, zodat alle knoppen even ver uit elkaar staan.
+       Dezelfde regels staan in snow-preview, zodat het met één of beide scripts klopt. */
+    .${ADDONS_CLASS} { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 4px; }
+    .${ADDONS_CLASS} > * { margin: 0 !important; float: none !important; }
+    .${OPEN_BUTTON_CLASS} { color: ${OPEN_RECORD.buttonColor} !important;
+      border-color: ${OPEN_RECORD.buttonColor} !important; font-weight: bold; text-decoration: none !important; }
+    .${OPEN_BUTTON_CLASS}:hover, .${OPEN_BUTTON_CLASS}:focus-visible { color: #fff !important;
+      background: ${OPEN_RECORD.buttonColor} !important; }
+  `;
+  document.head.appendChild(style);
 
   run();
   new MutationObserver(run).observe(document.body, { childList: true, subtree: true });

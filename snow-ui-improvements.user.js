@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ServiceNow UI Improvements
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.4
-// @description  On-hold bolletjes in lijsten + Open-record knop naast referentievelden
+// @version      0.5
+// @description  On-hold bolletjes in lijsten (met tooltip bij CTASKs) + Open-record knop naast referentievelden
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-ui-improvements.user.js
 // @downloadURL  https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-ui-improvements.user.js
@@ -23,7 +23,15 @@
     falseColor: 'LimeGreen',  // kan verder
     trueLabel:  'On hold',
     falseLabel: 'Open',
-    bgSelector: '.list2_cell_background'
+    bgSelector: '.list2_cell_background',
+    tooltip: {
+      tables: ['change_task'],   // alleen in CTASK-lijsten; de on-hold staat op de change
+      fields: [                   // dot-walk vanaf de CTASK naar de change
+        { name: 'change_request.u_off_hold_date', label: 'Off Hold date' },
+        { name: 'change_request.on_hold_reason',  label: 'On hold explanation' }
+      ],
+      maxLength: 600              // lange uitleg inkorten
+    }
   };
 
   function makeDot(color, label) {
@@ -56,8 +64,94 @@
         isOnHold ? ONHOLD.trueColor : ONHOLD.falseColor,
         isOnHold ? ONHOLD.trueLabel : ONHOLD.falseLabel
       ));
+
+      if (isOnHold) {
+        const rec = getRowRecord(table, row);
+        if (rec) {
+          cell.addEventListener('mouseenter', () => showOnHoldTooltip(cell, rec));
+          cell.addEventListener('mouseleave', hideOnHoldTooltip);
+        }
+      }
     });
   }
+
+  const TOOLTIP_CLASS = 'tm-onhold-tooltip';
+  const RECORD_LINK = /([a-z0-9_]+)\.do\?sys_id=([0-9a-f]{32})/i;
+  const onHoldCache = new Map();   // 'tabel/sys_id' -> Promise met het resultaat
+  let onHoldTip = null;
+
+  // Tabel en sys_id van de rij: eerst de attributen van de lijst, anders de recordlink in de rij
+  function getRowRecord(table, row) {
+    const listTable = (table.getAttribute('glide_table') || '').toLowerCase();
+    const sysId = row.getAttribute('sys_id') || '';
+    if (listTable && /^[0-9a-f]{32}$/i.test(sysId)) {
+      return ONHOLD.tooltip.tables.includes(listTable) ? { table: listTable, sysId: sysId } : null;
+    }
+    for (const a of row.querySelectorAll('a[href]')) {
+      const m = (a.getAttribute('href') || '').match(RECORD_LINK);
+      if (m && ONHOLD.tooltip.tables.includes(m[1].toLowerCase())) return { table: m[1].toLowerCase(), sysId: m[2] };
+    }
+    return null;
+  }
+
+  function fetchOnHoldInfo(rec) {
+    const key = rec.table + '/' + rec.sysId;
+    if (!onHoldCache.has(key)) {
+      const fields = ONHOLD.tooltip.fields.map(f => f.name).join(',');
+      const p = fetch('/api/now/table/' + rec.table + '/' + rec.sysId +
+          '?sysparm_display_value=true&sysparm_exclude_reference_link=true&sysparm_fields=' + encodeURIComponent(fields), {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-UserToken': unsafeWindow.g_ck || '' }
+      }).then(r => {
+        if (!r.ok) throw new Error('Ophalen mislukt (' + r.status + ')');
+        return r.json();
+      }).then(d => (d && d.result) || {});
+      p.catch(() => onHoldCache.delete(key));   // bij een fout de volgende keer opnieuw proberen
+      onHoldCache.set(key, p);
+    }
+    return onHoldCache.get(key);
+  }
+
+  function positionOnHoldTooltip(tip, anchor) {
+    const margin = 8;
+    const r = anchor.getBoundingClientRect();
+    tip.style.left = Math.max(margin, Math.min(r.left, window.innerWidth - tip.offsetWidth - margin)) + 'px';
+    const below = r.bottom + 4;
+    tip.style.top = (below + tip.offsetHeight + margin <= window.innerHeight
+      ? below : Math.max(margin, r.top - tip.offsetHeight - 4)) + 'px';
+  }
+
+  function showOnHoldTooltip(cell, rec) {
+    hideOnHoldTooltip();
+    const tip = document.createElement('div');
+    tip.className = TOOLTIP_CLASS;
+    tip.setAttribute('role', 'tooltip');
+    tip.textContent = 'Laden…';
+    document.body.appendChild(tip);
+    onHoldTip = tip;
+    positionOnHoldTooltip(tip, cell);
+
+    fetchOnHoldInfo(rec).then(record => {
+      if (onHoldTip !== tip) return;
+      tip.textContent = '';
+      ONHOLD.tooltip.fields.forEach(f => {
+        let value = String(record[f.name] || '').trim();
+        if (value.length > ONHOLD.tooltip.maxLength) value = value.slice(0, ONHOLD.tooltip.maxLength) + '…';
+        const label = document.createElement('strong');
+        label.textContent = f.label;
+        const text = document.createElement('div');
+        text.textContent = value || '—';
+        tip.append(label, text);
+      });
+      positionOnHoldTooltip(tip, cell);
+    }, e => { if (onHoldTip === tip) tip.textContent = e.message; });
+  }
+
+  function hideOnHoldTooltip() {
+    if (onHoldTip) onHoldTip.remove();
+    onHoldTip = null;
+  }
+  window.addEventListener('scroll', hideOnHoldTooltip, true);
 
   function onHoldDots() {
     document.querySelectorAll('table').forEach(processOnHoldTable);
@@ -166,6 +260,11 @@
       border-color: ${OPEN_RECORD.buttonColor} !important; font-weight: bold; text-decoration: none !important; }
     .${OPEN_BUTTON_CLASS}:hover, .${OPEN_BUTTON_CLASS}:focus-visible { color: #fff !important;
       background: ${OPEN_RECORD.buttonColor} !important; }
+    .${TOOLTIP_CLASS} { position: fixed; z-index: 10000; max-width: 420px; padding: 8px 10px;
+      background: #fff; color: #222; border: 1px solid #ccc; border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: 12px; white-space: pre-wrap; pointer-events: none; }
+    .${TOOLTIP_CLASS} strong { display: block; }
+    .${TOOLTIP_CLASS} div + strong { margin-top: 6px; }
   `;
   document.head.appendChild(style);
 

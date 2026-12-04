@@ -7,7 +7,7 @@ Kleine userscripts voor [Tampermonkey](https://www.tampermonkey.net/) die dageli
 | [helloid-provisioning.user.js](helloid-provisioning.user.js) | Stuurt je na het openen van HelloID direct door naar Provisioning. |
 | [ms-login-account.user.js](ms-login-account.user.js) | Kiest op de Microsoft-loginpagina automatisch een vooraf ingesteld account, per browserprofiel. |
 | [snow-ui-improvements.user.js](snow-ui-improvements.user.js) | Toont in ServiceNow-lijsten de on-hold-status als gekleurd bolletje en zet een groene Open-knop (↗) naast referentievelden. |
-| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA, incident of klant. Bij een klant toont het de Account Team Members met knoppen voor mail en Teams. Op formulieren toont het de requester van een change, de Description, de Specification Proposal of de Account Team Members. |
+| [snow-preview.user.js](snow-preview.user.js) | Zet in ServiceNow-lijsten een klein i-bolletje met preview achter links naar een CTASK, Change, RIA, incident of klant, en achter de Caller in incidentlijsten. Bij een klant toont het de Account Team Members met knoppen voor mail en Teams. Op formulieren toont het de requester van een change, de caller van een incident, de Description, de Specification Proposal of de Account Team Members. |
 
 ## Installatie
 
@@ -175,6 +175,7 @@ In lijsten komt achter links naar een CTASK, Change, RIA, incident of klant een 
 | Incident | `incident` | Caller met e-mailadres en Description |
 | RIA | `u_ria` | Specification Proposal |
 | Klant | `core_company` / `customer_account` | Account Team Members (zie hieronder) |
+| Caller (alleen de kolom Caller in incidentlijsten) | `sys_user` | Naam, e-mailadres, telefoon en mobiel, met een knop **✉ Mail** (onderwerp: het incident in dezelfde rij) |
 
 ### Klant: Account Team Members
 
@@ -214,14 +215,18 @@ Op formulieren komt een oranje (i)-knop, in dezelfde stijl als die van ServiceNo
 | Change | Company | Account Team Members van de klant |
 | RIA | Company (Change number → Company) | Account Team Members van de klant |
 | CTASK | Company (extra regel onder Assigned to, zie hieronder) | Account Team Members van de klant |
+| Incident | Caller | Contactgegevens van de caller |
+| Incident | Company | Account Team Members van de klant |
 
 Een CTASK heeft geen Company-veld. Het script voegt daarom onder **Assigned to** een alleen-lezen regel **Company** toe, met de klant van de change. Die regel is alleen weergave en wordt niet opgeslagen. De plek en het label stel je in met `ctaskCompany`.
 
 Het requester-blok staat bovenaan en toont naam, e-mailadres, telefoon en mobiel, met een knop **✉ Mail**: een nieuwe mail met onderwerp `CHG0012345 - Short description` en een body die begint met `Hoi [voornaam],`. Er is geen Teams- of Kopieer-link-knop, omdat requesters extern zijn en niet bij deze omgeving kunnen.
 
-De Account Team Members op een formulier werken zoals [bij de klant in een lijst](#klant-account-team-members), met de change van het formulier in het onderwerp.
+Het caller-blok op een incident werkt hetzelfde, met onderwerp `INC0012345 - Short description`.
 
-Is het veld leeg, dan toont het paneel *Geen change gekoppeld*, *Geen RIA gekoppeld* of *Geen klant gekoppeld*.
+De Account Team Members op een formulier werken zoals [bij de klant in een lijst](#klant-account-team-members), met de change van het formulier in het onderwerp. Op een incident is dat het incident: onderwerp `INC0012345 - Klantnaam - Short description`, en **Kopieer link** kopieert de link naar het incident.
+
+Is het veld leeg, dan toont het paneel *Geen change gekoppeld*, *Geen RIA gekoppeld*, *Geen klant gekoppeld* of *Geen caller gekoppeld*.
 
 **Werking**
 
@@ -244,7 +249,8 @@ Is het veld leeg, dan toont het paneel *Geen change gekoppeld*, *Geen RIA gekopp
 | `accountTeam.table` / `accountField` | Tabel met de teamleden en het veld dat naar de klant verwijst. |
 | `accountTeam.firstRole` | Rol die bovenaan staat (standaard `Service Manager`). |
 | `accountTeam.maxMembers` | Maximaal aantal teamleden dat wordt opgehaald. |
-| `formFields` | Formuliervelden die een bolletje krijgen, op `data-ref` van de (i)-knop. `show` is `requester`, `ria` (Specification Proposal) of `team` (Account Team Members). `change` geeft aan waar de change vandaan komt: `record` (het formulier zelf), `self` (dit veld) of de `data-ref` van een ander veld. `description: true` toont ook de Description. |
+| `listPersons` | Gebruikerskolommen in lijsten die een bolletje krijgen, op `glide_field` van de kolomkop (bijv. `incident.caller_id`). `label` is de kop in het paneel, `table` de tabel van het record in dezelfde rij dat het onderwerp van de mail levert. |
+| `formFields` | Formuliervelden die een bolletje krijgen, op `data-ref` van de (i)-knop. `show` is `requester`, `caller` (deze gebruiker), `ria` (Specification Proposal) of `team` (Account Team Members). `change` geeft aan waar de change vandaan komt: `record` (het formulier zelf), `self` (dit veld) of de `data-ref` van een ander veld. `table` is bij `team` de tabel van dat record als het geen change is (bijv. `incident`). `description: true` toont ook de Description. |
 | `ctaskCompany` | Extra Company-regel op de CTASK: `after` (veld waaronder de regel komt), `changeRef` (veld met de change) en `label`. |
 
 De tabel `u_ria`, het veld `u_specification_proposal` en het notitieveld `u_notes` van teamleden zijn omgevingsspecifiek. De klantpreview vereist de CSM-module (Customer Service Management).

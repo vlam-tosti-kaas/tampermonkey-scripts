@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ServiceNow Preview
 // @namespace    https://github.com/vlam-tosti-kaas/tampermonkey-scripts
-// @version      0.3
-// @description  Preview-knop achter links naar een CTASK, Change, RIA, incident of klant (Account Team Members) in lijsten, en naast Change-, RIA- en requester-velden op formulieren
+// @version      0.4
+// @description  Preview-knop achter links naar een CTASK, Change, RIA, incident, klant (Account Team Members) of caller in lijsten, en naast Change-, RIA-, requester-, caller- en company-velden op formulieren
 // @author       vlam-tosti-kaas
 // @updateURL    https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
 // @downloadURL  https://raw.githubusercontent.com/vlam-tosti-kaas/tampermonkey-scripts/main/snow-preview.user.js
@@ -52,12 +52,21 @@
       firstRole: 'Service Manager',
       maxMembers: 50
     },
+    // Lijsten: gebruikerskolommen met een preview van de contactgegevens (glide_field van de kolomkop).
+    // table: record in dezelfde rij dat het onderwerp van de mail levert
+    listPersons: {
+      'incident.caller_id': { label: 'Caller', table: 'incident' }
+    },
     // Formulieren: preview-knop naast referentievelden (data-ref van de (i)-knop).
     // show:   'requester' (requester van de change, optioneel + description) |
+    //         'caller' (deze gebruiker, mail met het formulier als onderwerp) |
     //         'ria' (Specification Proposal) | 'team' (Account Team Members van de klant)
     // change: waar de change vandaan komt: 'record' (het formulier zelf), 'self' (dit veld)
     //         of de data-ref van een ander veld op het formulier
+    // table:  bij 'team': tabel van dat record, als het geen change is
     formFields: {
+      'incident.caller_id':                      { show: 'caller' },
+      'incident.company':                        { show: 'team', change: 'record', table: 'incident' },
       'change_request.requested_by':             { show: 'requester', change: 'record' },
       'change_task.change_request':              { show: 'requester', change: 'self', description: true },
       'u_ria.u_change_number':                   { show: 'requester', change: 'self', description: true },
@@ -248,8 +257,23 @@
     return 'mailto:' + m.email + (params.length ? '?' + params.join('&') : '');
   }
 
-  // Requester van een change (bovenaan), optioneel gevolgd door de description.
-  // Geen Kopieer link: requesters zijn extern en kunnen niet bij deze omgeving.
+  // Contactgegevens van een persoon met een Mail-knop.
+  // Geen Teams of Kopieer link: requesters en callers zijn extern en kunnen niet bij deze omgeving.
+  function renderPerson(label, person, subject) {
+    const el = createElement('div', 'tm-snow-preview-section');
+    el.appendChild(createElement('div', 'tm-snow-preview-label', label));
+    if (person.user) renderContact(el, person);
+    else el.appendChild(createElement('div', 'tm-snow-preview-meta', 'Leeg'));
+
+    if (person.email) {
+      const actions = createElement('div', 'tm-snow-preview-actions');
+      actions.appendChild(actionLink('✉ Mail', mailHref(person, subject), 'Nieuw mailbericht aan ' + person.email));
+      el.appendChild(actions);
+    }
+    return el;
+  }
+
+  // Requester van een change (bovenaan), optioneel gevolgd door de description
   function renderRequester(record, withDescription) {
     const value = field => String(record[field] || '').trim();
     const person = {
@@ -261,18 +285,7 @@
     };
     const subject = [value('number'), value('short_description')].filter(Boolean).join(' - ');
 
-    const el = createElement('div', 'tm-snow-preview-section');
-    el.appendChild(createElement('div', 'tm-snow-preview-label', 'Requested by'));
-    if (person.user) renderContact(el, person);
-    else el.appendChild(createElement('div', 'tm-snow-preview-meta', 'Leeg'));
-
-    if (person.email) {
-      const actions = createElement('div', 'tm-snow-preview-actions');
-      actions.appendChild(actionLink('✉ Mail', mailHref(person, subject), 'Nieuw mailbericht aan ' + person.email));
-      el.appendChild(actions);
-    }
-
-    const nodes = [el];
+    const nodes = [renderPerson('Requested by', person, subject)];
     if (withDescription) nodes.push(renderSection({ field: 'description', label: 'Description', type: 'text' }, record));
     return nodes;
   }
@@ -369,22 +382,32 @@
     return members;
   }
 
-  // Zoekt de change in dezelfde rij
-  function fetchRowChange(row, customer, signal) {
+  // Naam en contactgegevens van een gebruiker
+  async function fetchPerson(userId, signal) {
+    const u = await fetchJson('/api/now/table/sys_user/' + userId +
+      '?sysparm_fields=name,first_name,email,phone,mobile_phone', signal);
+    const value = field => String(u[field] || '').trim();
+    return { user: value('name'), firstName: value('first_name'), email: value('email'),
+      phone: value('phone'), mobile: value('mobile_phone') };
+  }
+
+  // Zoekt een record van deze tabel (standaard de change) in dezelfde rij
+  function fetchRowRecord(row, customer, signal, table) {
+    table = table || 'change_request';
     let found = null;
     row.querySelectorAll('a[href*="sys_id"]').forEach(a => {
       const target = parseLink(a);
-      if (!found && target && target.table === 'change_request') found = { sysId: target.sysId, number: a.textContent.trim() };
+      if (!found && target && target.table === table) found = { sysId: target.sysId, number: a.textContent.trim() };
     });
-    return found ? fetchChangeInfo(found.sysId, found.number, customer, signal) : null;
+    return found ? fetchRecordInfo(table, found.sysId, found.number, customer, signal) : null;
   }
 
-  // Haalt nummer en short description van een change op.
-  // Titel: "CHG... - klant - short description"
-  async function fetchChangeInfo(sysId, number, customer, signal) {
+  // Haalt nummer en short description van een change of ander record op.
+  // Titel: "CHG... - klant - short description" (zonder klant: "CHG... - short description")
+  async function fetchRecordInfo(table, sysId, number, customer, signal) {
     let description = '';
     try {
-      const record = await fetchJson('/api/now/table/change_request/' + sysId +
+      const record = await fetchJson('/api/now/table/' + table + '/' + sysId +
         '?sysparm_display_value=true&sysparm_fields=number,short_description', signal);
       number = String(record.number || number || '').trim();
       description = String(record.short_description || '').trim();
@@ -393,7 +416,7 @@
     }
     return {
       title: [number, customer, description].filter(Boolean).join(' - '),
-      url: location.origin + '/change_request.do?sys_id=' + sysId
+      url: location.origin + '/' + table + '.do?sys_id=' + sysId
     };
   }
 
@@ -488,12 +511,20 @@
   }
 
   // Preview vanuit een lijst; row is de tabelrij met de link
-  function loadListPreview(table, sysId, title, row) {
+  // person: instelling uit listPersons als de link een gebruiker in zo'n kolom is
+  function loadListPreview(table, sysId, title, row, person) {
     return async signal => {
+      if (person) {
+        const [user, info] = await Promise.all([
+          fetchPerson(sysId, signal),
+          fetchRowRecord(row, '', signal, person.table)
+        ]);
+        return renderPerson(person.label, user, info ? info.title : '');
+      }
       if (PREVIEW.accountTeam.linkTables.includes(table)) {
         const [members, change] = await Promise.all([
           fetchTeam(sysId, signal),
-          fetchRowChange(row, title, signal)
+          fetchRowRecord(row, title, signal)
         ]);
         return renderTeam(members, change);
       }
@@ -515,9 +546,14 @@
         if (!fieldId) return empty('Geen klant gekoppeld');
         const [members, change] = await Promise.all([
           fetchTeam(fieldId, signal),
-          changeId ? fetchChangeInfo(changeId, '', customer, signal) : null
+          changeId ? fetchRecordInfo(config.table || 'change_request', changeId, '', customer, signal) : null
         ]);
         return renderTeam(members, change);
+      }
+
+      if (config.show === 'caller') {
+        if (!fieldId) return empty('Geen caller gekoppeld');
+        return renderPerson('Caller', await fetchPerson(fieldId, signal), getFormSubject());
       }
 
       if (!changeId) return empty('Geen change gekoppeld');
@@ -550,11 +586,28 @@
     return m ? { table: m[1].toLowerCase(), sysId: m[2].toLowerCase() } : null;
   }
 
+  const USER_LINK = /(?:^|[/=])sys_user\.do\?(?:[^#]*&)?sys_id=([0-9a-f]{32})/i;
+
+  // Link naar een gebruiker in een kolom uit listPersons: { table: 'sys_user', sysId, person }
+  function parsePersonLink(a) {
+    const m = (a.getAttribute('href') || '').match(USER_LINK);
+    const cell = a.closest('td');
+    const list = a.closest('table');
+    if (!m || !cell || !list) return null;
+    for (const field of Object.keys(PREVIEW.listPersons)) {
+      const th = list.querySelector('th[glide_field="' + field + '"]');
+      if (th && th.cellIndex === cell.cellIndex) {
+        return { table: 'sys_user', sysId: m[1].toLowerCase(), person: PREVIEW.listPersons[field] };
+      }
+    }
+    return null;
+  }
+
   function addPreviewButton(a) {
     // Icoonlinks en knoppen (o.a. het (i)-icoon van ServiceNow) overslaan
     if (a.matches('.btn, .list_popup, [class*="icon-"]') || !a.textContent.trim()) return;
 
-    const target = parseLink(a);
+    const target = parseLink(a) || parsePersonLink(a);
     if (!target) return;
 
     // Maximaal één knop per record per rij
@@ -563,7 +616,7 @@
 
     const title = a.textContent.trim();
     const button = makePreviewButton('Preview ' + title, btn =>
-      openPanel(btn, title, loadListPreview(target.table, target.sysId, title, row)));
+      openPanel(btn, title, loadListPreview(target.table, target.sysId, title, row, target.person)));
     button.dataset.sysId = target.sysId;
     a.insertAdjacentElement('afterend', button);
   }
@@ -646,6 +699,15 @@
     return getDisplayValue(ref) || 'Preview';
   }
 
+  // Onderwerp voor een mail vanaf het formulier: "INC... - short description"
+  function getFormSubject() {
+    try {
+      const gf = unsafeWindow.g_form;
+      if (gf) return [gf.getValue('number'), gf.getValue('short_description')].filter(Boolean).join(' - ');
+    } catch (e) { /* negeren */ }
+    return '';
+  }
+
   function getChangeSysId(ref, table, config) {
     if (config.change === 'record') return getRecordSysId();
     if (config.change === 'self') return getFieldSysId(ref, table);
@@ -655,7 +717,8 @@
   const FORM_LABELS = {
     ria: 'Preview Specification Proposal',
     team: 'Preview Account Team Members',
-    requester: 'Preview requester'
+    requester: 'Preview requester',
+    caller: 'Preview caller'
   };
 
   function addFormPreviewButton(infoBtn) {

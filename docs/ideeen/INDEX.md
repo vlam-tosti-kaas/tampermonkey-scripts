@@ -29,9 +29,9 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 | 6 | Secrets-regels (gitleaks + pre-commit) | K | herzien | [06](06-secrets-gitleaks.md) |
 | 5 | Anonimiseertool met omkeerbare pseudoniemen | M | herzien | [05](05-anonimiseertool.md) |
 | 2 | Business rules als matrix | K-M | herzien | [02](02-business-rules-matrix.md) |
-| 12 | Tampermonkey-scripts delen met collega's | K | herzien: todo | [12](12-tampermonkey-delen.md) |
-| 7 | Lintregels voor HelloID-scripts | K-M | herzien: todo | [07](07-lintregels-helloid.md) |
-| 9 | Hulpmiddelen als PowerShell-module | K | herzien: todo | [09](09-powershell-module.md) |
+| 12 | Tampermonkey-scripts delen met collega's | K | herzien | [12](12-tampermonkey-delen.md) |
+| 7 | Lintregels voor HelloID-scripts | K-M | herzien | [07](07-lintregels-helloid.md) |
+| 9 | Hulpmiddelen als PowerShell-module | K | herzien | [09](09-powershell-module.md) |
 | 3 | Connector als stroomdiagram | M-G | herzien: todo | [03](03-connector-stroomdiagram.md) |
 | 4 | HelloID-omgeving documenteren en vergelijken | M | herzien: todo | [04](04-omgeving-documenteren.md) |
 | 8 | Modulaire connectors met buildstap | M | herzien: todo | [08](08-modulaire-connectors.md) |

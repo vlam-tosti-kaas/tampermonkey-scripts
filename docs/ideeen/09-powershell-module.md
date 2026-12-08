@@ -1,60 +1,70 @@
-# 09 – Kleine hulpmiddelen als één PowerShell-module
+# 09 – IamToolkit: kleine hulpmiddelen als één PowerShell-module
+
+**In één zin:** één PowerShell-module met korte, geteste commando's voor terugkerende klussen (certificaten, wachtwoorden, tokens, CSV-controles), met Nederlandse hulptekst, en de thuisbasis voor de PowerShell-onderdelen van de andere ideeën.
 
 **Aannames**
-- Werktitel: `IamToolkit`, met het voorvoegsel `Iam` voor functies (`New-IamAppCertificate`). Geen "HelloID" in de modulenaam, om merkverwarring met Tools4ever te voorkomen.
-- De module moet werken in Windows PowerShell 5.1 én PowerShell 7. Functies die alleen op Windows werken (certificaatopslag) staan als zodanig gemarkeerd.
-- Gebruikers: jij en collega-consultants.
+- Werkt in Windows PowerShell 5.1 én PowerShell 7. Functies die alleen op Windows werken, zijn gemarkeerd.
+- Werktitel: **IamToolkit**, met het voorvoegsel `Iam`. Geen "HelloID" in de naam, om verwarring met Tools4ever-producten te voorkomen.
+- Hoe HelloID-connectors een certificaat willen ontvangen (Base64, pfx of vingerafdruk) verschilt per connector en is **niet gecontroleerd**; de module levert alle drie.
 
-## Doel en voor wie
-Losse handelingen die je bij elke klant opnieuw opzoekt, worden één commando. Het eerste voorbeeld: een certificaat aanmaken voor een Entra-appregistratie (bijvoorbeeld voor een connector die met een certificaat inlogt), met de `.cer` voor Entra, een `.pfx` met wachtwoord, en de vingerafdruk en vervaldatum in één overzicht. De module is ook de plek waar de lintregels (idee 7) en de hook-installatie (idee 6) terechtkomen.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **Bouwer** | `New-IamAppCertificate` in plaats van vijf stappen opzoeken | Minuten per keer, en geen vergeten stap (zoals de private key in de certificaatopslag laten staan) |
+| **FB** | Vernieuwt zelf een verlopend certificaat met een kort stappenplan dat de module gebruikt | Minder afhankelijk van de consultant, en geen storing omdat iemand de stappen niet wist |
+| **Ontwerper** | `Test-IamCsv` op een eerste HR-export bij de start van een project | In de eerste week zicht op de datakwaliteit (dubbele sleutels, lege verplichte velden) |
+| **Verteller** | Gebruikt de `-Examples` van elk commando in een kennissessie of handleiding | Uitleg en werkende voorbeelden op één plek |
+| **HR / Manager** | Indirect | Minder vertraging door verlopen certificaten of fouten in de export |
+
+## Hoe het eruitziet
+```
+PS> New-IamAppCertificate -Naam "HelloID-Graph-KlantAppel" -Jaren 1 -Map C:\Certs
+Wachtwoord voor .pfx: ********
+
+Certificaat gemaakt
+  Onderwerp      CN=HelloID-Graph-KlantAppel
+  Vingerafdruk   3F2A…9C1D
+  Geldig tot     08-12-2027  (365 dagen)
+  Bestanden      C:\Certs\HelloID-Graph-KlantAppel.cer   ← uploaden in Entra
+                 C:\Certs\HelloID-Graph-KlantAppel.pfx   ← voor de connector
+  Base64 (pfx)   gekopieerd naar klembord
+  Certificaatopslag: niet gebruikt (niets achtergebleven)
+  Volgende stap: Get-Help New-IamAppCertificate -Examples
+
+PS> Test-IamCsv .\export.csv -Sleutel Personeelsnummer -Verplicht Achternaam,Afdeling
+  Codering       UTF-8 met BOM ✔     Scheidingsteken ;  ✔     Rijen 1.204
+  ⚠ 3 dubbele Personeelsnummers (rij 88, 412, 977)
+  ⚠ 14 rijen zonder Afdeling
+```
+
+## Eerste commando's
+| Commando | Doet |
+| --- | --- |
+| `New-IamAppCertificate` | Self-signed certificaat (standaard 1 jaar, RSA 2048), `.cer` en `.pfx`, vingerafdruk, vervaldatum en Base64; laat niets achter in de certificaatopslag |
+| `Get-IamCertificateInfo` | Leest een `.cer` of `.pfx` (of een map ervan) en toont het resterend aantal dagen; met `-Csv` voor idee 10 |
+| `New-IamPassword` | Sterk wachtwoord zonder verwarrende tekens |
+| `ConvertFrom-IamJwt` | Toont de claims van een token lokaal (scope, rollen, verloopt-om) |
+| `Test-IamCsv` | Codering, scheidingsteken, dubbele sleutels, lege verplichte kolommen |
+| Later | `Install-IamSecretsHook` (6), `Invoke-IamLint` (7), `ConvertTo-IamFlowchart` (3), `Build-IamConnector` (8), `New-IamTestPersons` (14), `New-IamAccessReview` (11) |
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **Eén module** in een eigen repo: `Public/` en `Private/`, één bestand per functie, Pester-tests in 5.1 en 7, GitHub Action die de tests draait | PowerShell | Standaardvorm, groeit goed mee | Iets opzetwerk |
+| B. Losse scripts | PowerShell | Direct bruikbaar | Geen versies, geen gedeelde code |
+| C. Als A, en ook in de [PowerShell Gallery](https://www.powershellgallery.com/) | PowerShell | `Install-PSResource IamToolkit` | Account; publiek versiebeheer |
+
+**Aanbeveling:** **A**; installeren via een zip uit GitHub Releases of door de repo te klonen. **C** zodra collega's het gebruiken. Certificaten via .NET `CertificateRequest` (werkt in 5.1 en 7, zonder certificaatopslag), niet via `New-SelfSignedCertificate`.
 
 ## Bestaande alternatieven
-- **`New-SelfSignedCertificate`** (ingebouwd in Windows, [docs](https://learn.microsoft.com/powershell/module/pki/new-selfsignedcertificate)): kan alles, maar vraagt veel parameters en daarna nog aparte exportstappen.
-- **[PSPKI](https://github.com/PKISolutions/PSPKI):** uitgebreid, gericht op een eigen CA. Te zwaar voor dit doel.
-- **Microsoft Graph PowerShell / Entra-portaal:** het certificaat uploaden kan daar, maar dan heb je Graph-rechten nodig bij de klant. Bewust buiten de module gehouden.
-- **Je eigen verzameling losse scripts:** werkt, maar zonder hulptekst, versies of tests.
-- **Ontbreekt:** één plek met kleine, geteste hulpmiddelen en `Get-Help` in het Nederlands.
-
-## Eerste functies (voorstel)
-| Functie | Doet |
-| --- | --- |
-| `New-IamAppCertificate` | Maakt een self-signed certificaat (standaard 1 jaar, RSA 2048), exporteert `.cer` en `.pfx` en toont vingerafdruk, vervaldatum en de Base64-tekst voor een configuratieveld |
-| `Get-IamCertificateInfo` | Leest een `.pfx` of `.cer` en toont onderwerp, vervaldatum en hoeveel dagen het nog geldig is |
-| `New-IamPassword` | Sterk wachtwoord met instelbare tekens (zonder verwarrende tekens zoals l, 1, O en 0) |
-| `ConvertFrom-IamJwt` | Toont de claims van een token (scope, rollen, verloopt-om) zonder iets te versturen |
-| `Test-IamCsv` | Controleert een export: codering, scheidingsteken, dubbele sleutels, lege verplichte kolommen |
-| `Install-IamSecretsHook` | Idee 6 |
-| `Invoke-IamLint` | Idee 7: PSScriptAnalyzer met de eigen regels |
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Eén module** in een eigen repo: map `Public/` en `Private/`, één bestand per functie, een `.psd1` met versienummer, Pester-tests | Overzichtelijk, groeit goed mee, standaardvorm | Iets meer opzetwerk |
-| B. Losse `.ps1`-scripts in een map | Direct te gebruiken | Geen gedeelde hulpfuncties of versies; onhandig om te delen |
-| C. Als A, en ook publiceren in de [PowerShell Gallery](https://www.powershellgallery.com/) | `Install-PSResource IamToolkit` voor collega's | Gallery-account nodig, publiek zichtbaar, je moet versies bijhouden |
-
-**Aanbeveling: A**, met installatie door de repo te klonen en `Import-Module`, of een zip uit GitHub Releases. C pas als collega's er echt om vragen.
-
-## Eerste werkende versie
-- Modulestructuur, `New-IamAppCertificate` en `Get-IamCertificateInfo`, met Nederlandse hulptekst (`Get-Help New-IamAppCertificate -Examples`).
-- Pester-tests die draaien in 5.1 en in 7.
-- README: installeren, voorbeelden, en welke functies alleen op Windows werken.
+[`New-SelfSignedCertificate`](https://learn.microsoft.com/powershell/module/pki/new-selfsignedcertificate) (veel parameters en stappen), [PSPKI](https://github.com/PKISolutions/PSPKI) (voor een eigen CA, te zwaar), je eigen losse scripts. Wat ontbreekt: één geteste verzameling met Nederlandse uitleg.
 
 ## Risico's
-- **Werkgever:** laag. Algemene beheerhulpmiddelen. Bespreek het als je er klantspecifieke stappen in wilt opnemen; die horen er niet in.
-- **Veiligheid:** een `.pfx` bevat de private key. De functie vraagt het wachtwoord via `Read-Host -AsSecureString` (nooit als parameter in platte tekst), schrijft standaard naar een map die jij kiest, en waarschuwt als die map in een git-repo of OneDrive-map staat.
-- **Certificaten in de opslag:** `New-SelfSignedCertificate` zet het certificaat in `Cert:\CurrentUser\My`. Bied een optie om het daarna weer te verwijderen, anders blijft er een private key op je laptop achter.
-- **HelloID:** hoe HelloID-connectors een certificaat precies willen ontvangen (Base64, pfx-pad, vingerafdruk) verschilt per connector en heb ik **niet gecontroleerd**. De functie toont daarom alle drie.
-
-## Open vragen
-- Werkt het PKI-module-commando `New-SelfSignedCertificate` direct in PowerShell 7, of alleen via de compatibiliteitslaag voor Windows PowerShell? Dit test je eerst; anders valt het terug op .NET (`CertificateRequest`), wat in beide werkt.
+- **Private keys:** wachtwoord alleen via `Read-Host -AsSecureString`; waarschuwing als de doelmap in git of OneDrive staat.
+- **Werkgever:** laag; geen klantspecifieke stappen in de module.
 
 ## Omvang en eerste stappen
-Klein, groeit mee: 2 avonden voor de basis.
-1. Repo en mappenstructuur, `.psd1`.
-2. `New-IamAppCertificate` met .NET `CertificateRequest` (werkt in 5.1 en 7 zonder certificaatopslag).
-3. Pester-tests en README.
-4. Daarna per idee een functie toevoegen.
-
-## Kans op extra functionaliteit
-- **Overzicht van certificaten die bijna verlopen,** uit een map met `.cer`-bestanden of een CSV-lijst. Dat is de basis voor de monitoring van idee 10, zonder dat je toegang tot klantomgevingen nodig hebt.
+Klein: 2 avonden voor de basis, daarna per idee.
+1. Repo, mappenstructuur, `.psd1`, GitHub Action met Pester.
+2. `New-IamAppCertificate` en `Get-IamCertificateInfo`.
+3. `Test-IamCsv`; README met voorbeelden en een stappenplan "certificaat vernieuwen" voor FB.

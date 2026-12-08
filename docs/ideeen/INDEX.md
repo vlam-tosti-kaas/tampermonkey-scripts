@@ -23,22 +23,44 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 
 ## Status
 
-| Nr | Idee | Omvang | Status | Plan |
-| --- | --- | --- | --- | --- |
-| 1 | Business rules als tabel met filters | K | herzien | [01](01-business-rules-tabel.md) |
-| 6 | Secrets-regels (gitleaks + pre-commit) | K | herzien | [06](06-secrets-gitleaks.md) |
-| 5 | Anonimiseertool met omkeerbare pseudoniemen | M | herzien | [05](05-anonimiseertool.md) |
-| 2 | Business rules als matrix | K-M | herzien | [02](02-business-rules-matrix.md) |
-| 12 | Tampermonkey-scripts delen met collega's | K | herzien | [12](12-tampermonkey-delen.md) |
-| 7 | Lintregels voor HelloID-scripts | K-M | herzien | [07](07-lintregels-helloid.md) |
-| 9 | Hulpmiddelen als PowerShell-module | K | herzien | [09](09-powershell-module.md) |
-| 3 | Connector als stroomdiagram | M-G | herzien | [03](03-connector-stroomdiagram.md) |
-| 4 | HelloID-omgeving documenteren en vergelijken | M | herzien | [04](04-omgeving-documenteren.md) |
-| 8 | Modulaire connectors met buildstap | M | herzien | [08](08-modulaire-connectors.md) |
-| 10 | Taakbalkwidget voor monitoring | M | herzien: todo | [10](10-taakbalkwidget.md) |
-| 11 | Access-review-generator | M | herzien: todo | [11](11-access-review.md) |
-| 13 | Gebruikersscripts voor bedrijfstools | K | herzien: todo | [13](13-gebruikersscripts-bedrijfstools.md) |
-| 14 | *Eigen voorstel:* testdatagenerator voor NL HR-exports | K-M | herzien: todo | [14](14-testdatagenerator.md) |
+| Nr | Werktitel | Idee | Omvang | Status | Plan |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Rules-verkenner | Business rules als tabel, kaarten en vergelijking | K | herzien | [01](01-business-rules-tabel.md) |
+| 6 | Deelcontrole | Secrets en klantnamen tegenhouden (gitleaks-hook + plakpagina) | K | herzien | [06](06-secrets-gitleaks.md) |
+| 5 | Pseudonimiseerder | HR-exports veilig delen, met terugvertalen | M | herzien | [05](05-anonimiseertool.md) |
+| 2 | Rechtenmatrix | Rules als matrix van rechten × afdelingen | K-M | herzien | [02](02-business-rules-matrix.md) |
+| 12 | Scriptwinkel | Tampermonkey-scripts delen met collega's | K | herzien | [12](12-tampermonkey-delen.md) |
+| 7 | HelloID-lint | Controleregels voor connectorscripts | K-M | herzien | [07](07-lintregels-helloid.md) |
+| 9 | IamToolkit | Hulpmiddelen als PowerShell-module | K | herzien | [09](09-powershell-module.md) |
+| 3 | Connector-plaat | Technisch diagram en levensloopplaat | M-G | herzien | [03](03-connector-stroomdiagram.md) |
+| 4 | Omgevingsdossier | Omgeving documenteren en vergelijken | M | herzien | [04](04-omgeving-documenteren.md) |
+| 8 | Connectorbouwer | Modulaire connectors met buildstap | M | herzien | [08](08-modulaire-connectors.md) |
+| 10 | Wachter en maandrapport | Persoonlijke bewaking + rapport uit Elastic-export | M | herzien | [10](10-taakbalkwidget.md) |
+| 11 | Toegangscheck | Lichte access review met bewijs | M | herzien | [11](11-access-review.md) |
+| 13 | Veilig werken en ServiceNow-gemak | Klantbanner, presentatiemodus, ticket kopiëren | K | herzien | [13](13-gebruikersscripts-bedrijfstools.md) |
+| 14 | Testpersoneel | *Eigen voorstel:* generator voor verzonnen NL HR-exports | K-M | herzien | [14](14-testdatagenerator.md) |
+
+## Welke tool voor welke rol
+● = belangrijkste doelgroep, ○ = profiteert ook
+
+| Tool | Manager | FB | HR | Bouwer | Ontwerper | Verteller |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| 01 Rules-verkenner | ○ | ● | ○ | ○ | ● | ● |
+| 02 Rechtenmatrix | ● | ● | ○ | ○ | ● | ● |
+| 03 Connector-plaat | ○ | ● | ● | ● | ● | ● |
+| 04 Omgevingsdossier | ○ | ● | ○ | ○ | ● | ○ |
+| 05 Pseudonimiseerder | | ○ | ● | ● | ○ | ○ |
+| 06 Deelcontrole | | ○ | | ● | ○ | ● |
+| 07 HelloID-lint | | ○ | | ● | ○ | ○ |
+| 08 Connectorbouwer | | ○ | | ● | ● | ○ |
+| 09 IamToolkit | | ○ | | ● | ○ | ○ |
+| 10 Wachter en maandrapport | ○ | ● | ● | ● | ○ | ● |
+| 11 Toegangscheck | ● | ● | ○ | ○ | ○ | ○ |
+| 12 Scriptwinkel | | ○ | | ● | ○ | ○ |
+| 13 Veilig werken | | ○ | | ● | ○ | ● |
+| 14 Testpersoneel | | ○ | ○ | ● | ● | ● |
+
+**Lezing:** de klantrollen (Manager, FB, HR) worden vooral bediend door de "begrijpelijk maken"-tools (01, 02, 03, 10, 11). Die zijn het zichtbaarst en bepalen de waarde richting klanten. De tools voor de Bouwer (06, 07, 08, 09) zijn het fundament. Voor de Verteller zijn de presentatiestanden (01, 02), de platen (03) en de presentatiemodus (13) het belangrijkst.
 
 **Geparkeerd:** business rules importeren via Tampermonkey. Er is geen officiële import of API gevonden, alleen een openstaand verzoek op het feedbackforum. Zie plan 01.
 
@@ -47,25 +69,33 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 ## Samenvatting
 
 ### Gedeelde onderdelen
-| Onderdeel | Gebruikt door |
-| --- | --- |
-| **CSV-lezer met kolomkoppeling** (JavaScript: scheidingsteken, codering, kolommen koppelen, onthouden) | 1, 2, 4 (rules-vergelijking), 5, 10 (Elastic-export), 11 |
-| **PowerShell-module `IamToolkit`** (één installatie voor alle PowerShell-hulpmiddelen) | 6, 7, 3, 4, 8, 9, 10, 11, 14 |
-| **AST-ontleding van connectorscripts** | 7 (lint), 3 (diagram), 4 (templatevergelijking), 8 (lint na bouwen) |
-| **Namenlijsten en vormregels voor Nederlandse namen en nummers** | 5, 14, en daarmee de voorbeelddata van alle andere |
-| **Lijst met klantnamen en patronen voor secrets** (lokaal, nooit in git) | 6, 7 (HID008), 5 (controle op lekken), 13 (klantbanner) |
-| **Kennis van het V2-template** | 7, 3, 4, 8 |
+| Onderdeel | Taal | Gebruikt door |
+| --- | --- | --- |
+| **CSV-lezer met kolomkoppeling** (scheidingsteken, codering, koppeling onthouden) | JavaScript/TypeScript | 01, 02, 04, 05, 10 (Elastic-export), 11 |
+| **Eén lokale "werkbank"-pagina** met tabbladen Rules, Matrix, Maandrapport, Pseudonimiseren, Verzinnen | HTML + TypeScript, gebundeld tot één bestand | 01, 02, 05, 10, 14 |
+| **PowerShell-module `IamToolkit`** | PowerShell | 03, 04, 06, 07, 08, 09, 10, 11 |
+| **AST-ontleding van connectorscripts** | PowerShell | 07, 03, 04, 08 |
+| **Namenlijsten en vormregels voor Nederlandse namen** | TypeScript | 05, 14, en daarmee de voorbeelddata van alle andere |
+| **Lokale klantenlijst en patronen voor secrets** (nooit in git) | TOML, tekst | 06, 07 (HID008), 05, 13 |
+| **Vertaallijst technische naam → gewone taal** (groepen, systemen) | CSV | 01 (kaarten), 02, 03 (levensloopplaat), 11 |
+| **Presentatie- en afdrukstand** | CSS | 01, 02, 04, 10, 11 |
 
 ### Wat ik als eerste zou bouwen
-1. **06 Secrets-hook.** Eén avond werk, en het beschermt alles wat daarna komt.
-2. **12 Repo afmaken** (licentie, vertrouwenssectie, versiecontrole) en het gesprek met je werkgever. Klein, en het maakt de bestaande scripts deelbaar.
-3. **14 Testdatagenerator, daarna 01 Rules-tabel.** Snel zichtbaar resultaat voor collega's en klanten, en de CSV-lezer is daarna klaar voor 2, 5 en 11.
-4. **09 Module, daarna 07 Lint.** De basis voor alle PowerShell-ideeën.
+1. **06 Deelcontrole (hook)**: één avond, en het beschermt alles wat volgt.
+2. **12 Scriptwinkel** (licentie, vertrouwenskaarten, versiecontrole) en het gesprek met je werkgever.
+3. **13 Klantbanner**: één avond, en het voorkomt de duurste fout.
+4. **14 Testpersoneel, dan 01 Rules-verkenner**: de eerste tool die klanten (FB) en de Verteller direct zien, en de basis van de werkbank.
+5. **09 IamToolkit, dan 07 HelloID-lint.**
 
-Daarna 02, 13 (klantbanner), 05 en 11. Het grotere werk (03, 04, 08) pas als de bouwstenen er zijn.
+Daarna **02 Rechtenmatrix** en **03 Connector-plaat** (levensloopplaat). Die hebben de meeste waarde voor Manager en HR. Daarna 11, 05 en 10 (maandrapport). 04 en 08 als laatste.
 
 ### Wat ik zou laten vallen of uitstellen
-- **10 Taakbalkwidget** in de huidige vorm: zonder API kan het de agentstatus, het belangrijkste doel, niet zien. Houd alleen de statuspagina- en certificaatcontrole als taak in de Taakplanner (zie plan 10), en zet de samenvatting van Elastic-exports in de pagina van idee 1.
-- **03 met de Claude-API in de pagina** (optie C): accounts, sleutels en data naar buiten. De AST-variant is betrouwbaarder.
-- **08** uitstellen tot je weet of HelloID zelf code kan delen tussen acties. Daarnaast ligt de grens met werkgeverseigendom hier het scherpst.
+- **10, deel Wachter als systeemvak-app**: begin met de Taakplanner en meldingen. Het Maandrapport is waardevoller dan de widget.
+- **03 met een AI-API in de pagina**: accounts, sleutels en data naar buiten. De AST-variant is betrouwbaarder.
+- **08** uitstellen tot je weet of HelloID zelf code kan delen tussen acties; hier ligt de grens met werkgeverseigendom het scherpst.
 - **04 optie C** (HelloID-schermen uitlezen met Tampermonkey): kwetsbaar en mogelijk in strijd met de gebruiksvoorwaarden.
+- **02 simulatie** (optie B): pas als de regelsyntaxis van HelloID zeker bekend is.
+
+### Wat elke tool vooraf nodig heeft
+- **Toestemming werkgever:** 05, 10 (maandrapport), 11 en 12/13 (scripts op bedrijfssystemen). Eén gesprek voor alles samen is efficiënter dan losse vragen.
+- **Navragen bij Tools4ever of partnerkanalen:** het exportformaat van de business rules, welke andere exports er zijn, gedeelde code tussen acties, meldingen bij een offline agent. Dit raakt 01, 02, 04, 08 en 10.

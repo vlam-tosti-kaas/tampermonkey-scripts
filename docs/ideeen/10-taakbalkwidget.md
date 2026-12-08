@@ -1,54 +1,68 @@
-# 10 – Taakbalkwidget die je omgeving bewaakt
+# 10 – Wachter en maandrapport: je omgevingen bewaken zonder API
+
+**In één zin:** twee delen. (1) **Wachter**: een persoonlijke bewaking op je laptop die je waarschuwt bij HelloID-storingen, verlopende certificaten en nieuwe connectorversies. (2) **Maandrapport**: een lokale pagina die een export uit HelloID Elastic Reporting omzet in een begrijpelijk overzicht van fouten en trends voor de klant.
 
 **Aannames**
-- Geen API op HelloID Provisioning, en de agentstatus is alleen in HelloID zelf te zien (jouw informatie). De widget kan de status van klantagents dus **niet** rechtstreeks ophalen.
-- Wat wél te bewaken is zonder account of klanttoegang:
-  - de **officiële HelloID-statuspagina** `helloid.statuspage.io` (genoemd door de statusmonitors [StatusGator](https://statusgator.com/services/helloid) en [IsDown](https://isdown.app/status/helloid)). Het is een Atlassian Statuspage; die bieden normaal een openbare `/api/v2/summary.json`. **Niet zelf kunnen openen**;
-  - **exports uit Elastic Reporting**: volgens een [forumbericht](https://helloid.canny.io/provisioning/p/priovisioning-export-error-from-entilements-history-to-a-csv) kun je rapporten zoals "Entitlement Actions" als CSV exporteren. Welke rapporten er zijn en of je ze automatisch kunt ophalen, is **niet gecontroleerd**;
-  - je **eigen certificatenlijst** (idee 9) en publieke bronnen zoals nieuwe versies van connectorrepo's op GitHub.
-- Het draait op je Windows-werklaptop, alleen voor jezelf.
+- Geen API op HelloID Provisioning; agentstatus is alleen in HelloID te zien. De Wachter kan klantagents dus **niet** bewaken.
+- Bronnen zonder account of klanttoegang:
+  - de officiële statuspagina `helloid.statuspage.io` (genoemd door [StatusGator](https://statusgator.com/services/helloid) en [IsDown](https://isdown.app/status/helloid)). Statuspages van Atlassian bieden normaal een openbare `/api/v2/summary.json`; **niet zelf kunnen openen**;
+  - je eigen certificatenlijst (idee 9) en openbare GitHub-repo's van connectors.
+- Elastic Reporting: volgens een [forumbericht](https://helloid.canny.io/provisioning/p/priovisioning-export-error-from-entilements-history-to-a-csv) zijn rapporten zoals "Entitlement Actions" als CSV te exporteren. **Kolommen en beschikbare rapporten niet gecontroleerd**; het Maandrapport werkt daarom met kolomkoppeling (CSV-lezer uit idee 1).
 
-## Doel en voor wie
-Een icoon in het systeemvak (naast de klok) dat groen, oranje of rood kleurt en een melding geeft bij: een storing bij HelloID, een certificaat of secret dat binnen 30 dagen verloopt, een nieuwe versie van een connector die je bij klanten gebruikt, of fouten in een net gedownloade Elastic-export. Klik geeft een lijstje met details.
-
-## Bestaande alternatieven
-- **Abonneren op de statuspagina** (e-mail of RSS) of [StatusGator](https://statusgator.com/): dekt alleen storingen bij HelloID.
-- **[BurntToast](https://github.com/Windos/BurntToast):** PowerShell-module voor Windows-meldingen. Een bouwsteen, geen monitor.
-- **[Rainmeter](https://www.rainmeter.net/):** bureaubladwidgets; kan het tonen, maar de logica moet je toch zelf schrijven.
-- **Agenda-herinneringen voor certificaten:** gangbaar, maar vergeten en verspreid.
-- **Ontbreekt:** één klein overzicht van de dingen die jíj als consultant bewaakt, zonder server.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
 | --- | --- | --- |
-| A. **PowerShell met Windows Forms `NotifyIcon`** (systeemvak-icoon), start bij het inloggen via een snelkoppeling in de map Opstarten | Geen extra software; werkt in 5.1; één scriptbestand | Een PowerShell-venster op de achtergrond verbergen is wat gepruts; menu's zijn basaal |
-| B. **Taakplanner + BurntToast**: elk uur een controlescript dat alleen een melding geeft als er iets is | Heel eenvoudig, robuust | Geen permanent icoon of overzicht |
-| C. Kleine desktop-app (bijvoorbeeld .NET of Tauri) | Mooier, uitbreidbaar | Andere taal, bouwen en ondertekenen; te groot voor een hobbyproject |
+| **Bouwer** | Wachter geeft een melding: *"Certificaat KlantAppel-Graph verloopt over 21 dagen"* of *"HelloID: storing Provisioning West-Europa"* | Geen verrassingen meer; je weet het vóór de klant belt |
+| **FB** | Sleept maandelijks de Elastic-export in het Maandrapport | Ziet welke systemen en acties het vaakst falen, en wat de top-5 foutmeldingen zijn; gerichter beheer |
+| **HR** | Krijgt uit het Maandrapport de lijst "fouten die door HR-gegevens komen" (bijvoorbeeld een lege afdeling of een ontbrekende manager) | Kan de gegevens bij de bron verbeteren, in plaats van dat IAM het steeds opvangt |
+| **Manager** (opdrachtgever) | Leest de eerste pagina van het Maandrapport | Begrijpelijk beeld van de gezondheid van IAM: aantallen, trend, wat er is opgelost |
+| **Ontwerper** | Ziet trends over maanden (welk systeem geeft structureel problemen) | Onderbouwing voor verbetervoorstellen |
+| **Verteller** | Gebruikt de grafieken in een serviceoverleg met de klant | Maandelijkse rapportage zonder handwerk in Excel |
 
-**Aanbeveling: B eerst, daarna A.** De controles zijn losse functies in de module van idee 9 (`Get-IamHealth`), die een lijst met bevindingen teruggeven. B en A tonen die alleen. Zo zit de logica niet vast aan de weergave.
+## Hoe het eruitziet
+**Wachter** (melding in Windows en een systeemvak-icoon):
+```
+ 🟠 IAM-wachter                          (klik voor details)
+ ┌───────────────────────────────────────────────┐
+ │ ⚠ Certificaat KlantAppel-Graph   nog 21 dagen │
+ │ ✔ HelloID-status                 alles operationeel │
+ │ ℹ Connector AFAS-Profit          nieuwe versie 2.3.0 │
+ │ Laatste controle 14:00   [Nu controleren] [Instellingen] │
+ └───────────────────────────────────────────────┘
+```
+**Maandrapport** (HTML, af te drukken als PDF):
+```
+IAM-maandrapport KlantAppel — november 2026         bron: elastic-export.csv
+ Acties 4.812   Geslaagd 98,6%   Mislukt 67   (oktober: 112 ▼)
+ [staafgrafiek mislukt per dag]        [mislukt per doelsysteem]
+ Top-5 foutmeldingen                    Mogelijke oorzaak in HR-gegevens
+ 1. Manager not found (23)              → 23 personen zonder geldige manager
+ 2. Duplicate email (11)                → 11 naamconflicten
+ …
+```
+De koppeling "foutmelding → mogelijke oorzaak" staat in een kleine, aanpasbare lijst per connector.
 
-## Eerste werkende versie
-- Controle 1: HelloID-statuspagina, met een melding als een onderdeel niet "operational" is.
-- Controle 2: een CSV `certificaten.csv` (klantcode, naam, vervaldatum), aangevuld door `Get-IamCertificateInfo`, met een melding bij minder dan 30 dagen.
-- Controle 3: per connectorrepo in een lijst de laatste commit of release via de openbare GitHub-API (zonder sleutel: 60 verzoeken per uur, ruim voldoende).
-- Taakplanner elk uur, en een melding met BurntToast.
+## Techniek
+| Deel | Optie | Taal | Toelichting |
+| --- | --- | --- | --- |
+| Wachter, controles | `Get-IamHealth` in de module van idee 9 | PowerShell | Losse controles die bevindingen teruggeven |
+| Wachter, weergave | Eerst Taakplanner + [BurntToast](https://github.com/Windos/BurntToast)-meldingen; later een systeemvak-icoon (Windows Forms `NotifyIcon` in PowerShell, of een kleine C#/.NET-app als het moet groeien) | PowerShell / C# | Stap voor stap; geen server |
+| Maandrapport | Tabblad of zusterpagina van de Rules-verkenner (idee 1), grafieken met een kleine MIT-bibliotheek in het bestand | HTML/JS/TS | FB en de consultant kunnen het zonder installatie gebruiken |
+
+**Alternatieven:** abonneren op de statuspagina (alleen storingen), [StatusGator](https://statusgator.com/), [Rainmeter](https://www.rainmeter.net/) (alleen weergave), agenda-herinneringen (verspreid), handmatige Excel-rapportage (tijdrovend).
 
 ## Risico's
-- **Werkgever:** een eigen monitor naast de officiële kanalen kan dubbel werk of verwarring geven ("ik zag het eerder dan de servicedesk"). Positioneer het als persoonlijk geheugensteuntje. Als het team het wil gebruiken, hoort het in de officiële monitoring.
-- **Klantdata:** `certificaten.csv` bevat klantnamen en is dus intern; bewaar het niet in de toolrepo. Elastic-exports bevatten persoonsgegevens: lees ze alleen in, tel ze op, en verwijder ze daarna (optioneel).
-- **HelloID:** agentstatus en Elastic-rapporten automatisch ophalen zonder API zou neerkomen op het nabootsen van een browser met jouw sessie. Dat is kwetsbaar en mogelijk in strijd met de gebruiksvoorwaarden. Niet doen.
-- **Ruis:** te veel meldingen zorgen dat je ze uitzet. Per controle een drempel, en een melding maximaal één keer per dag herhalen.
+- **Werkgever:** de Wachter is een persoonlijk geheugensteuntje, geen vervanging van de officiële monitoring. Het Maandrapport kan overlappen met een rapportagedienst van je werkgever; stem af voordat je het bij klanten inzet.
+- **Klantdata:** Elastic-exports bevatten persoonsgegevens; ze blijven in de browser en het rapport toont standaard alleen aantallen. Persoonslijsten (voor HR) alleen op aanvraag.
+- **HelloID:** agentstatus of rapporten ophalen door een browser na te bootsen: **niet doen** (kwetsbaar en mogelijk in strijd met de gebruiksvoorwaarden).
+- **Ruis:** drempels per controle, en een melding maximaal één keer per dag.
 
 ## Open vragen
-- Kan HelloID zelf meldingen sturen (bijvoorbeeld bij een offline agent of mislukte acties)? Als dat per e-mail of webhook kan, is een Outlook-regel misschien genoeg. **Navragen** voordat je controle 4 bouwt.
+- Kan HelloID zelf meldingen sturen (e-mail of webhook) bij een offline agent of veel fouten? Zo ja, dan kan de Wachter die e-mails gebruiken. **Navragen.**
 
 ## Omvang en eerste stappen
-Middel: 3 tot 5 avonden.
-1. `https://helloid.statuspage.io/api/v2/summary.json` in de browser openen en kijken of het werkt.
-2. Controles 1 en 2 als functies, met een verzonnen `certificaten.csv`.
-3. Taakplanner en BurntToast.
-4. Later het systeemvak-icoon (A).
-
-## Kans op extra functionaliteit
-- **Tampermonkey-hulp in HelloID zelf:** een script dat, wanneer je toch al in HelloID bent, de agentstatus of het aantal fouten opvallend bovenaan de pagina toont. Dat leest alleen wat je op het scherm ziet, zonder nabootsing op de achtergrond. Dat past bij de bestaande `helloid-provisioning.user.js`.
-- **Elastic-export samenvatten:** sleep een "Entitlement Actions"-export in de pagina van idee 1 en krijg fouten per systeem en per dag te zien. Dat is waarschijnlijk nuttiger dan een widget.
+Middel: Wachter 3 avonden, Maandrapport 4 tot 5 avonden.
+1. `summary.json` van de statuspagina in de browser openen.
+2. Wachter: statuspagina en certificaten, Taakplanner en meldingen.
+3. Eén Elastic-export bekijken (alleen de vorm), daarna een verzonnen variant maken.
+4. Maandrapport: aantallen en grafieken, daarna de lijst met foutmeldingen en oorzaken.

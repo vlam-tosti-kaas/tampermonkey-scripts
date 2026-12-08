@@ -1,54 +1,65 @@
-# 13 – Gebruikersscripts voor bedrijfstools (ServiceNow en verder)
+# 13 – Gebruikersscripts voor bedrijfstools (ServiceNow, HelloID, Microsoft-portals)
+
+**In één zin:** een paar kleine Tampermonkey-scripts die fouten voorkomen en klikken besparen: een **klantbanner** (in welke klant en omgeving werk ik?), een **presentatiemodus** (persoonsgegevens vervagen tijdens schermdelen), en ServiceNow-gemakken zoals **ticket kopiëren** en **standaardteksten**.
 
 **Aannames**
-- Er staan al twee ServiceNow-scripts in deze repo (`snow-ui-improvements`, `snow-preview`) voor de klassieke UI. Nieuwe scripts volgen dezelfde stijl: Nederlandse README-sectie, instellingenblok bovenin, automatische updates (zie idee 12).
-- Doelgroep: jijzelf en collega's van dezelfde servicedesk of hetzelfde consultancyteam.
-- Ook andere webtools waarin je dagelijks werkt tellen mee: HelloID, het Entra- of Azure-portaal en de Microsoft-inlog.
+- De twee bestaande ServiceNow-scripts (`snow-ui-improvements`, `snow-preview`) werken in de klassieke UI. Nieuwe scripts volgen dezelfde stijl, met automatische updates (zie idee 12).
+- De opbouw van HelloID-pagina's en Microsoft-portals is **niet gecontroleerd**; scripts daar lezen alleen wat zichtbaar is en doen bij twijfel niets.
 
-## Doel en voor wie
-Kleine handelingen die je tientallen keren per dag doet, sneller en met minder fouten. De grootste winst zit in **fouten voorkomen** (in de verkeerde klanttenant werken) en **kopiëren en plakken** (ticketnummer plus omschrijving naar Teams).
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **Bouwer** | Ziet altijd een gekleurde balk: *"KLANT APPEL – PRODUCTIE"* in HelloID, Entra en Azure | Voorkomt de duurste fout: een wijziging bij de verkeerde klant of in productie in plaats van test |
+| **FB** | Gebruikt de klantbanner met alleen "TEST" en "PRODUCTIE" voor de eigen omgevingen | Minder vergissingen tussen test en productie |
+| **Verteller** | Zet tijdens een demo of schermdeling de presentatiemodus aan: namen, e-mailadressen en telefoonnummers worden vervaagd | Veilig live demonstreren in HelloID of ServiceNow, zonder vooraf een demo-omgeving te vullen |
+| **Ontwerper** | Kopieert met één klik `CHG0012345 – omschrijving` als link naar een ontwerpdocument of Teams | Nette verwijzingen; minder knip- en plakwerk |
+| **Bouwer, collega's servicedesk** | Standaardteksten in werknotities (`Hoi {voornaam}, …`) | Snellere, consistente communicatie |
+| **Manager / HR** | Indirect | Minder fouten en een professionelere communicatie |
+
+## Hoe het eruitziet
+**Klantbanner** (bovenaan de pagina, 24 pixels hoog, kleur per omgeving):
+```
+███ KLANT APPEL · PRODUCTIE ████████████████████████████  [wijzig] ███
+```
+Instellen via het Tampermonkey-menu: *"Deze omgeving een naam en kleur geven"*. Opgeslagen per browserprofiel (`GM_setValue`), nooit in de code.
+
+**Presentatiemodus:** sneltoets (bijvoorbeeld Ctrl+Alt+P) of menu-item. E-mailadressen, telefoonnummers en kolommen die je instelt (zoals Naam of Caller) krijgen een vervaging (CSS `filter: blur`). Een klein label "🎥 presentatiemodus" rechtsonder.
+
+**Ticket kopiëren (ServiceNow):** knop 📋 naast het nummer, met als resultaat op het klembord:
+- als link (Teams of Outlook): **CHG0012345 – Nieuwe koppeling Topdesk**
+- als platte tekst: `CHG0012345 - Nieuwe koppeling Topdesk - https://…`
+
+**Standaardteksten:** knop ✎ bij werknotities en comments, met een lijstje eigen sjablonen. Variabelen (`{nummer}`, `{caller.voornaam}`) worden ingevuld; het script verstuurt niets, het vult alleen het tekstvak.
+
+## Volgorde en omvang
+| Script | Omvang | Waarom deze volgorde |
+| --- | --- | --- |
+| 1. Klantbanner | K | Grootste risicoverlaging, geen klantdata in de code |
+| 2. Presentatiemodus | K–M | Direct nuttig voor demo's en kennissessies |
+| 3. Ticket kopiëren | K | Dagelijkse tijdwinst; eerst nagaan of [SN Utils](https://arnoudkooi.com/) dit al doet |
+| 4. Standaardteksten | K–M | Idem |
+| 5. On-hold-herinnering | K | Bouwt voort op de bestaande on-hold-bolletjes |
+
+## Techniek
+| Optie | Voor | Tegen |
+| --- | --- | --- |
+| A. **Los script per functie** (zoals nu), in JavaScript | Kiezen wat je wilt; een fout raakt één script | Gedeelde code wordt gekopieerd |
+| B. A plus een gedeeld `lib/ui.js` via `@require`, vastgezet op een commit | Minder dubbele code | `@require` wordt niet automatisch bijgewerkt |
+| C. Eigen browserextensie | Meer mogelijkheden | Publicatie in de Web Store en beheer door IT |
+
+**Aanbeveling:** **A**; **B** pas bij meer dan drie scripts met dezelfde code. De presentatiemodus en de klantbanner werken op dezelfde sites en kunnen samen in één script "Veilig werken".
 
 ## Bestaande alternatieven
-- **[SN Utils](https://arnoudkooi.com/)** (browserextensie van Arnoud Kooi): veel ServiceNow-hulpmiddelen voor ontwikkelaars en beheerders. Controleer eerst of een idee daar al in zit.
-- **Eigen instellingen in ServiceNow** (lijstweergaven, sneltoetsen, sjablonen): gratis en ondersteund, maar beperkt.
-- **Je eigen scripts in deze repo:** een goede basis.
-- **Ontbreekt:** hulpmiddelen voor wie dagelijks **tussen veel klanten** wisselt.
-
-## Kandidaat-scripts (op volgorde van waarde)
-| Script | Doet | Omvang |
-| --- | --- | --- |
-| **Klantbanner** | Gekleurde balk bovenaan HelloID, Entra en Azure met de klantnaam, op basis van het tenant-subdomein of de tenant-ID. Kleur en naam stel je zelf in via het Tampermonkey-menu, opgeslagen in `GM_setValue`, dus niet in de code | K |
-| **Ticket kopiëren** | Knop in ServiceNow: kopieert `CHG0012345 – korte omschrijving` als link (opgemaakt voor Teams of Outlook, en als platte tekst) | K |
-| **Standaardteksten** | Knop bij werknotities en comments met eigen sjablonen (`{caller.firstname}`, `{number}`) | K–M |
-| **Herinnering bij "on hold"** | Markering in lijsten als een ticket langer dan X dagen on hold staat (bouwt voort op de on-hold-bolletjes) | K |
-| **HelloID-persoon kopiëren** | In HelloID de ID of naam van een persoon in één klik kopiëren voor een ticket | K. Hangt af van de opbouw van de HelloID-pagina; **niet gecontroleerd** |
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Los script per functie** (zoals nu) | Collega's kiezen wat ze willen; fouten blijven beperkt tot één script | Gedeelde code (paneel, kopieerfunctie, menu) wordt gekopieerd |
-| B. A, plus één gedeeld bestand `lib/ui.js` dat de scripts laden via `@require`, vastgezet op een specifieke commit | Minder dubbele code | `@require` wordt niet automatisch bijgewerkt; een versie per commit bijhouden vraagt discipline |
-| C. Eigen browserextensie | Meer mogelijkheden | Publicatie, review in de Web Store, en beheer door IT |
-
-**Aanbeveling: A**, en B pas als er meer dan drie scripts met dezelfde code zijn. **Begin met de klantbanner**: hij voorkomt de duurste fout (een wijziging bij de verkeerde klant) en werkt zonder klantdata in de code.
-
-## Eerste werkende versie (klantbanner)
-- Werkt op `*.helloid.com`, `portal.azure.com` en `entra.microsoft.com`.
-- Menu: "Deze omgeving een naam en kleur geven". Opslag per browserprofiel, net als bij `ms-login-account`.
-- In de klassieke Azure-portal is de tenant niet altijd in de URL te zien. Daar leest het script de getoonde directorynaam; dat is **niet gecontroleerd** en kan breken.
+[SN Utils](https://arnoudkooi.com/) (veel ServiceNow-hulp; eerst controleren), eigen ServiceNow-instellingen (sjablonen, sneltoetsen), browserprofielen met een eigen kleur per klant (een goede, gratis aanvulling op de banner).
 
 ## Risico's
-- **Werkgever:** scripts op bedrijfssystemen (ServiceNow) wijzigen alleen de weergave, maar het blijft automatisering op een bedrijfssysteem. Laat dit één keer goedkeuren, net als bij idee 12. Scripts die iets **versturen of opslaan** in ServiceNow: niet bouwen zonder toestemming.
-- **Klantdata:** klantnamen alleen in de lokale opslag van Tampermonkey, nooit in de repo (de gitleaks-regels van idee 6 controleren dit).
-- **Onderhoud:** ServiceNow-upgrades en de Workspace- of Next Experience-interface kunnen selectors breken. Vermeld per script voor welke UI het werkt.
-- **HelloID en Microsoft:** wijzigingen in de interface breken scripts zonder aankondiging. Houd ze klein en laat ze bij twijfel niets doen.
+- **Werkgever:** scripts op bedrijfssystemen veranderen alleen de weergave; laat het één keer goedkeuren (zie idee 12). Scripts die iets versturen of opslaan, niet bouwen zonder toestemming.
+- **Presentatiemodus is geen garantie:** wat het script niet herkent, blijft zichtbaar. Zeg dit in de README en in het label op het scherm.
+- **Klantdata:** klantnamen alleen in de lokale opslag van Tampermonkey; de controle van idee 6 bewaakt de repo.
+- **Onderhoud:** updates van ServiceNow (Next Experience of Workspace) en wijzigingen in de portals kunnen selectors breken; per script vermelden voor welke UI het werkt.
 
-## Open vragen
-- Gebruiken collega's ServiceNow vooral in de klassieke UI of in Workspace? Aanname: klassiek, zoals de bestaande scripts.
-
-## Omvang en eerste stappen
-Klein: per script 1 avond.
-1. Nagaan of SN Utils "ticket kopiëren" en sjablonen al dekt.
-2. Klantbanner bouwen en zelf een week gebruiken.
-3. Ticket kopiëren.
-4. Elk script een README-sectie, en `@version` ophogen volgens CLAUDE.md.
+## Eerste stappen
+1. Klantbanner bouwen en zelf een week gebruiken.
+2. Presentatiemodus, eerst voor ServiceNow-lijsten en HelloID.
+3. SN Utils naast de ideeën 3 en 4 leggen; alleen bouwen wat ontbreekt.
+4. Elk script een README-sectie en een vertrouwenskaart (idee 12); `@version` ophogen volgens CLAUDE.md.

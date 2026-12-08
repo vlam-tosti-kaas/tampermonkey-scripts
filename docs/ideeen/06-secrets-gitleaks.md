@@ -2,6 +2,8 @@
 
 **In één zin:** een gitleaks-regelset met een globale pre-commit-hook die secrets en klantnamen tegenhoudt vóór een commit, plus een plakpagina die hetzelfde controleert voordat je een script in Teams, een mail of een AI-chat plakt.
 
+> **Uitgewerkt in een eigen plan:** de plakpagina staat in [17 – Plakcontrole](17-plakcontrole.md).
+
 **Aannames**
 - [Gitleaks](https://github.com/gitleaks/gitleaks) v8 is de motor, te installeren met `winget install --id Gitleaks.Gitleaks -e` ([winstall](https://winstall.app/apps/Gitleaks.Gitleaks), versie 8.30.1 bij het schrijven).
 - Ik heb **geen** officieel formaat van HelloID-sleutels gevonden. De regels kijken daarom naar hoe een geheim in een script staat, niet naar het formaat van de sleutel zelf.

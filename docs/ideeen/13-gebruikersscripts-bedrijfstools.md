@@ -2,6 +2,8 @@
 
 **In één zin:** een paar kleine Tampermonkey-scripts die fouten voorkomen en klikken besparen: een **klantbanner** (in welke klant en omgeving werk ik?), een **presentatiemodus** (persoonsgegevens vervagen tijdens schermdelen), en ServiceNow-gemakken zoals **ticket kopiëren** en **standaardteksten**.
 
+> **Uitgewerkt in eigen plannen:** de klantbanner staat in [15](15-klantbanner.md) en de presentatiemodus in [16](16-presentatiemodus.md). Die plannen gaan voor; dit plan richt zich verder op de ServiceNow-gemakken.
+
 **Aannames**
 - De twee bestaande ServiceNow-scripts (`snow-ui-improvements`, `snow-preview`) werken in de klassieke UI. Nieuwe scripts volgen dezelfde stijl, met automatische updates (zie idee 12).
 - De opbouw van HelloID-pagina's en Microsoft-portals is **niet gecontroleerd**; scripts daar lezen alleen wat zichtbaar is en doen bij twijfel niets.

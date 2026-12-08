@@ -2,6 +2,8 @@
 
 **In één zin:** een lokale pagina die een personeelsexport omzet naar consequente, realistische nepnamen en -nummers, waarbij de IAM-logica (tussenvoegsels, e-mailconventies, manager-verwijzingen) blijft kloppen, en die met een sleutelbestand alles weer kan terugvertalen.
 
+> **Uitgewerkt in een eigen plan:** de vorm waarin HR zelf pseudonimiseert, met controle op het afgesproken formaat, staat in [18 – Aanleverkit](18-veilig-aanleveren-hr.md).
+
 **Aannames**
 - Invoer: CSV uit een HR-bron (zoals AFAS of Visma) of een HelloID-export. Excel als invoer komt later.
 - "Omkeerbaar" betekent: een versleuteld sleutelbestand vertaalt pseudoniemen terug, ook in vrije tekst (een antwoord van een collega, Tools4ever-support of een AI-tool).

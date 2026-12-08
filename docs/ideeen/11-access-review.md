@@ -2,6 +2,8 @@
 
 **In één zin:** van een export van groepslidmaatschappen per manager een eenvoudig reviewbestand maken ("klopt het dat deze mensen dit hebben?"), de antwoorden samenvoegen en er een bewijsdossier van maken dat een auditor accepteert.
 
+> **Uitgewerkt in een eigen plan:** het bepalen welke rechten niet uit een rule komen ("uitzonderingen reviewen") staat in [19 – Afwijkingenscan](19-afwijkingenscan.md).
+
 **Aannames**
 - Invoer: een CSV met groep, lid, en manager of eigenaar (uit AD, Entra, een applicatie of een HelloID-export).
 - Volgens Tools4ever is HelloID-hercertificering bedoeld voor **individueel aangevraagde toegang (Service Automation)**, niet voor rechten uit rules ([blog over recertificering](https://www.tools4ever.com/blog/governance-recertification); marketing, **niet in het product gecontroleerd**). De Toegangscheck richt zich op wat daar buiten valt: handmatig toegekende groepen, systemen zonder HelloID, of klanten zonder governance-module.

@@ -1,51 +1,75 @@
-# 08 – Modulaire HelloID-connectors met een buildstap
+# 08 – Connectorbouwer: modulaire connectors met aan/uit-schakelaars
+
+**In één zin:** connectors opbouwen uit gedeelde onderdelen met per klant aan/uit-schakelaars, waarna een buildstap per klant de losse actiescripts maakt die je in HelloID plakt, gecontroleerd door de lint (idee 7).
 
 **Aannames**
-- Wat ik heb nagelezen in het publieke [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template): elke actie is een **los script** (`target/create.ps1`, enzovoort) met een eigen blok `#region functions`. Hulpfuncties zoals `Resolve-{connectorName}Error` staan dus **in elk script opnieuw**. Daarnaast zijn er `target/configuration.json` en `target/fieldMapping.json`.
-- Ik ga ervan uit dat HelloID per actie één script plakt of uploadt en geen eigen modules of losse bestanden kan laden, zeker niet in de cloud. **Niet gecontroleerd**; dit is de reden voor de buildstap.
-- Gebruikers: jij en collega's die eigen of aangepaste connectors bijhouden voor meerdere klanten.
+- Nagelezen in het [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template): elke actie is een **los script** met een eigen blok `#region functions`. Hulpfuncties (zoals `Resolve-{connectorName}Error`) staan in elk script opnieuw. Daarnaast zijn er `configuration.json` en `fieldMapping.json`.
+- Ik ga ervan uit dat HelloID per actie één script gebruikt en geen gedeelde modules kan laden. **Niet gecontroleerd**; als HelloID gedeelde code ondersteunt, vervalt een deel van dit idee.
+- Werktitel: **Connectorbouwer**.
 
-## Doel en voor wie
-Eén bron voor gedeelde code. Je schrijft een hulpfunctie één keer, en per klant zet je onderdelen aan of uit (bijvoorbeeld "manager bijwerken", "e-mailadres uniek maken", "account ook in groep X"). Een buildstap maakt daaruit de losse scripts die je in HelloID plakt. Zo voorkom je dat een fix in `create.ps1` vergeten wordt in `update.ps1`, of bij klant B.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **Bouwer** | Herstelt een fout één keer in `shared/`, bouwt opnieuw voor alle klanten | Geen uiteenlopende kopieën meer; een fix bereikt elke klant |
+| **Ontwerper** | Kiest in het ontwerp per klant welke onderdelen aan gaan (bijvoorbeeld "manager bijwerken: ja", "e-mail uniek maken: nee") | Het ontwerp wordt direct een instellingenbestand; minder vertaalfouten tussen ontwerp en bouw |
+| **Verteller** | Toont aan de klant of collega's een "menukaart" met onderdelen, gemaakt uit de beschikbare onderdelen | Heldere keuzes in het ontwerpgesprek; collega's zien wat er al bestaat |
+| **FB** | Krijgt bij elk gebouwd script een kop met versie en gekozen onderdelen | Weet bij een storing welke versie draait; betere overdracht |
+| **Manager / HR** | Indirect | Snellere en voorspelbaardere wijzigingen |
+
+## Hoe het eruitziet
+**Bronmap:**
+```
+connector-rest-voorbeeld\
+  src\create.ps1                    # met #include en #region feature:…
+  shared\Resolve-Error.ps1
+  shared\Get-UniqueEmail.ps1
+  features\manager.ps1
+  klanten\appel.psd1                @{ Features = @{ Manager = $true; UniekeEmail = $false } }
+  klanten\peer.psd1
+  dist\                             (gebouwd, niet in git)
+```
+**In een bronscript:**
+```powershell
+#include shared/Resolve-Error.ps1
+...
+#region feature:Manager
+    $account.manager = Get-ManagerReference -Person $personContext
+#endregion
+```
+**Bouwen:**
+```
+PS> Build-IamConnector -Klant appel
+  create.ps1   ✔ 214 regels   onderdelen: Manager
+  update.ps1   ✔ 198 regels   onderdelen: Manager
+  delete.ps1   ✔  96 regels
+  Lint (idee 7): 0 fouten, 1 waarschuwing
+  Plaklijst:    dist\appel\PLAKLIJST.md  (welk bestand in welk HelloID-veld)
+```
+**Kop van elk gebouwd script:**
+```
+# Gebouwd met Connectorbouwer | bron v1.4.0 (a1b2c3d) | 2026-12-08 | klant: appel | onderdelen: Manager
+```
+**Menukaart** (Markdown of HTML, gemaakt uit `features\`): naam, uitleg in gewone taal, welke velden nodig zijn.
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **Invoegmarkeringen** (`#include`, `#region feature:`) en een bouwfunctie in PowerShell (`Build-IamConnector`, module idee 9) | PowerShell | Eenvoudig; uitvoer is leesbaar PowerShell | Een eigen mini-taaltje |
+| B. Alle onderdelen in elk script, schakelaars tijdens het draaien via `configuration.json` | PowerShell | Geen bouwstap; de klant kan zelf schakelen | Grote scripts, dode code |
+| C. Een sjabloontaal (bijvoorbeeld Scriban of Handlebars) met een bouwer in .NET of Node | C# of JS | Krachtig | Extra taal en hulpmiddelen; overkill |
+
+**Aanbeveling:** **A** voor gedeelde code en voor onderdelen die per klant verschillen; **B** voor schakelaars die de klant zelf moet kunnen omzetten. Na het bouwen draaien de lint (idee 7) en een Pester-rooktest per klant.
 
 ## Bestaande alternatieven
-- **Kopiëren en plakken** (huidige praktijk): werkt, maar de versies lopen uit elkaar.
-- **[ModuleBuilder](https://github.com/PoshCode/ModuleBuilder):** voegt losse `.ps1`-bestanden samen tot één `.psm1`. Dat is het juiste idee, maar het levert een module op, geen HelloID-actiescript, en kent geen aan/uit-schakelaars.
-- **[Invoke-Build](https://github.com/nightroman/Invoke-Build) / psake:** taaklopers. Bruikbaar als motor, maar ze doen het samenvoegen niet zelf.
-- **Instellingen in `configuration.json`:** schakelaars die in HelloID zichtbaar zijn en tijdens het draaien gelden. Dat is goed voor wat de klant zelf mag wijzigen, maar alle code staat dan nog steeds in elk script.
-- **Ontbreekt:** een kleine bouwer die HelloID-actiescripts maakt uit gedeelde delen, met per-klant-schakelaars tijdens het bouwen.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Invoegmarkeringen**: in `src/create.ps1` staat `#include functions/Resolve-Error.ps1`; onderdelen tussen `#region feature:manager` … `#endregion` blijven alleen staan als die schakelaar aan staat in `klant.psd1` | Eenvoudig te begrijpen; de uitvoer is gewoon leesbaar PowerShell | Eigen mini-taaltje; testen moet op het gebouwde script |
-| B. Onderdelen als functies, en schakelaars tijdens het draaien via `configuration.json` (alles in elk script, `if ($actionContext.Configuration.UseManager)`) | Geen buildstap; de klant kan het zelf omzetten | Grote scripts; dode code bij elke klant; meer om te reviewen |
-| C. Sjablonen (bijvoorbeeld [Plaster](https://github.com/PowerShellOrg/Plaster)) om eenmalig een connector te genereren | Bekend gereedschap | Na het genereren geen gedeelde bron meer: het probleem komt terug |
-
-**Aanbeveling: A** voor hulpfuncties en per-klant-onderdelen. Combineer met B voor schakelaars die de klant zelf moet kunnen omzetten. De bouwer wordt een functie `Build-IamConnector` in de module van idee 9.
-
-## Eerste werkende versie
-- Mapindeling: `src/` (actiescripts met markeringen), `shared/` (functies), `klanten/<code>.psd1` (schakelaars en eventueel overschreven waarden; geen secrets), `dist/<code>/` (uitvoer, niet in git).
-- `#include` en `#region feature:<naam>` verwerken; aan het begin van elk gebouwd script een kop met bronversie, datum en de gebruikte schakelaars.
-- Na het bouwen: PSScriptAnalyzer met de regels van idee 7 draaien op `dist/`.
-- Een verzonnen voorbeeldconnector (bijvoorbeeld tegen een nep-REST-API) met twee klanten en verschillende schakelaars.
+Kopiëren en plakken (versies lopen uiteen), [ModuleBuilder](https://github.com/PoshCode/ModuleBuilder) (voegt samen tot een module, niet tot actiescripts), [Invoke-Build](https://github.com/nightroman/Invoke-Build) (taakloper, kan de motor zijn), [Plaster](https://github.com/PowerShellOrg/Plaster) (eenmalig genereren, daarna weer los).
 
 ## Risico's
-- **Werkgever:** connectorcode die je voor klanten maakt, is mogelijk eigendom van je werkgever, of het is maatwerk van Tools4ever. De **bouwer** publiceer je open source; echte connectors en klantbestanden alleen in een repo van je werkgever. Leg dit vooraf vast.
-- **Klantdata:** `klanten/*.psd1` bevat alleen schakelaars, geen URL's of secrets; die blijven in de HelloID-configuratie.
-- **HelloID:** gebouwde scripts moeten nog steeds met de hand in de interface worden geplakt (geen API). Laat de bouwer daarom ook een overzicht maken van "welk bestand in welk veld van HelloID".
-- **Fout in gedeelde code raakt alle klanten:** draai de lint en een Pester-rooktest per gebouwde klant voordat je plakt.
-
-## Open vragen
-- Kan HelloID gedeelde code (bijvoorbeeld een "global script" of agent-module) al delen tussen acties? Als dat bestaat, wordt een deel van dit idee overbodig. **Navragen.**
+- **Eigendom:** connectorcode voor klanten is mogelijk van je werkgever. Publiceer **de bouwer** open source, met alleen een verzonnen voorbeeldconnector; echte connectors en klantbestanden in een repo van je werkgever. Leg dit vooraf vast.
+- **Fout in gedeelde code raakt iedereen:** daarom de lint en een rooktest per klant vóór het plakken.
+- **HelloID:** plakken blijft handwerk (geen API); de plaklijst maakt dat foutloos.
 
 ## Omvang en eerste stappen
-Middel: 5 tot 7 avonden.
+Middel: 6 tot 8 avonden.
 1. Navragen of HelloID gedeelde code ondersteunt.
-2. Het V2-template opsplitsen in `src/` en `shared/` als proefobject.
-3. `#include` bouwen, daarna de schakelaars.
-4. De kop en de lintstap.
-
-## Kans op extra functionaliteit
-- **"Welke klant draait welke versie":** de kop in elk gebouwd script plus de snapshots van idee 4 geven een overzicht van welke klanten nog een oude functie hebben.
-- Het stroomdiagram (idee 3) bij het bouwen automatisch meemaken.
+2. Het V2-template opsplitsen in `src/` en `shared/` als proef.
+3. `#include`, daarna schakelaars, de kop, de plaklijst en de menukaart.

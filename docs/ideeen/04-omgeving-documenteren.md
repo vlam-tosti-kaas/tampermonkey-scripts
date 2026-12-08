@@ -1,48 +1,75 @@
-# 04 – Een HelloID-omgeving documenteren en tussen klanten vergelijken
+# 04 – Omgevingsdossier: een HelloID-omgeving documenteren en vergelijken
+
+**In één zin:** een vaste map ("snapshot") waarin je per klant en datum de HelloID-exports en connectorscripts bewaart, en een commando dat daar een leesbaar dossier van maakt en twee snapshots met elkaar vergelijkt.
 
 **Aannames**
-- HelloID Provisioning heeft geen API (jouw informatie). Invoer is dus wat je handmatig kunt exporteren of kopiëren: de business-rules-CSV (bestaat volgens het feedbackforum) en de connectorscripts en mappings die je uit de interface kopieert. **Welke andere exports HelloID biedt, heb ik niet kunnen controleren** (docs.helloid.com was onbereikbaar). Het plan werkt daarom met een vaste mappenindeling die je zelf vult.
-- "Tussen klanten vergelijken" betekent: de **opbouw** vergelijken (welke connectors, welke templateversie, hoeveel rules, welke instellingen afwijken), niet de klantdata zelf.
+- Geen API op HelloID Provisioning. Invoer is wat je kunt exporteren of kopiëren: de business-rules-CSV (bestaat volgens het feedbackforum), connectorscripts, `configuration.json` en `fieldMapping.json` (die bestanden bestaan in het [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template)). **Welke andere exports HelloID biedt, is niet gecontroleerd.**
+- "Tussen klanten vergelijken" gaat over de **opbouw** (connectors, templateversie, aantallen, afwijkende instellingen), niet over klantdata.
+- Werktitel: **Omgevingsdossier**.
 
-## Doel en voor wie
-1. **Documenteren:** van een map met exports een leesbaar overzicht maken (connectors, mappings, rules, aantallen), dat je aan de klant of aan een collega kunt overdragen.
-2. **Vergelijken:** dezelfde klant op twee momenten (wat is er sinds de livegang veranderd?), test tegenover productie, of de opbouw bij klant A naast klant B (waarom werkt het daar wel?).
-Voor consultants en, voor het documentdeel, functioneel beheerders.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **FB** | Krijgt bij de oplevering een dossier, en kan later zelf een nieuwe snapshot maken en vergelijken | Overdracht die niet veroudert; zien wat er sinds de livegang is veranderd |
+| **Manager** (opdrachtgever) | Leest de samenvatting op de eerste pagina | Bewijs van wat er is opgeleverd; basis voor beheerafspraken |
+| **HR** | Ziet in het hoofdstuk "Bronvelden" welke HR-velden naar welke systemen gaan | Weet welke velden kritisch zijn en wat een wijziging raakt |
+| **Bouwer** | Vergelijkt test met productie vóór het overzetten | Minder "vergeten mee te nemen" |
+| **Ontwerper** | Vergelijkt de opbouw bij klant A en B: "waarom werkt het daar wel?", "welke klanten lopen achter op het template?" | Onderbouwd advies; hergebruik van goede oplossingen |
+| **Verteller** | Gebruikt het dossier als basis voor de overdrachtspresentatie | Minder voorbereidingstijd |
+
+## Hoe het eruitziet
+**Snapshotmap:**
+```
+KlantAppel_2026-12-08\
+  snapshot.json            klantcode, datum, omgeving (test/productie), wie
+  rules.csv                business-rules-export
+  connectors\AD\           create.ps1, update.ps1, …, configuration.json, fieldMapping.json
+  connectors\Topdesk\      …
+  bronnen\AFAS\            mapping en scripts van het bronsysteem
+```
+**Dossier (HTML, af te drukken als PDF):**
+```
+Omgevingsdossier KlantAppel — productie — 8 december 2026
+1. Samenvatting      2 bronnen · 5 doelsystemen · 148 rules · 3 aandachtspunten
+2. Bronvelden        Afdeling → AD (department, groepen), Topdesk (afdeling) …
+3. Doelsystemen      per connector: acties, templateversie, afwijkingen van het template
+4. Business rules    aantallen per systeem; link naar de Rules-verkenner (idee 1)
+5. Aandachtspunten   lint-meldingen (idee 7), rules zonder voorwaarde, ontbrekende bestanden
+6. Bijlagen          levensloopplaten (idee 3)
+```
+**Vergelijking (twee snapshots):**
+```
+KlantAppel productie: 2026-06-01 → 2026-12-08
+  Rules        +4  −1  ~2 gewijzigd       [details]
+  Connectors   AD: update.ps1 gewijzigd (12 regels)   Topdesk: ongewijzigd
+  Mapping      AD: veld 'title' nu uit Functie i.p.v. Functiecode
+```
+
+## Wat het doet
+- `New-IamSnapshot` maakt de lege mapstructuur met `snapshot.json` en een controlelijst "wat moet ik kopiëren uit HelloID".
+- `New-IamDossier` leest de map en maakt het dossier, gebruikmakend van idee 1 (rules), 3 (platen) en 7 (lint en templateverschil).
+- `Compare-IamSnapshot` maakt de vergelijking; met `-AlleenOpbouw` worden namen van groepen en personen weggelaten, zodat je tussen klanten kunt vergelijken.
+- Toont welke onderdelen ontbreken in de snapshot.
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **PowerShell** voor het inlezen en vergelijken, dossier als HTML via een sjabloon (en Markdown voor git of wiki) | PowerShell + HTML | Past bij idee 7 en 9; snapshots kunnen in een git-repo van je werkgever (dan zie je de geschiedenis) | Snapshot vullen is handwerk |
+| B. HTML-pagina waarin je de snapshotmap sleept | JS/TS | FB heeft geen PowerShell nodig | Dubbele logica |
+| C. Tampermonkey-script dat HelloID-schermen uitleest | JS | Minder handwerk | Kwetsbaar; mogelijk in strijd met de gebruiksvoorwaarden (**niet gecontroleerd**) |
+
+**Aanbeveling:** **A**. **C** niet doen. Als het handwerk te groot blijkt: eerst navragen bij Tools4ever of er een configuratie-export bestaat.
 
 ## Bestaande alternatieven
-- **Handmatig een Word-document bijhouden:** veroudert direct.
-- **Diff-programma's** ([WinMerge](https://winmerge.org/), de vergelijkingsfunctie van VS Code): goed voor één bestand, maar niet voor een hele omgeving.
-- **Documentatie of exportfuncties in HelloID zelf:** niet kunnen controleren. Vraag Tools4ever-support of de partnerkanalen of er een "configuratie-export" bestaat, vóór je dit bouwt.
-- **Ontbreekt:** een vaste vorm om een omgeving vast te leggen, en een vergelijking op omgevingsniveau.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Snapshotmap + PowerShell**: vaste mapindeling (`rules.csv`, `connectors/<naam>/create.ps1`, `mapping.json`, ...). `New-IamEnvironmentReport` maakt Markdown, `Compare-IamEnvironment` maakt een verschilrapport | Past in git (dan zie je de geschiedenis per klant), herbruikt idee 1, 7 en 9 | Vullen van de map is handwerk |
-| B. HTML-pagina waarin je de snapshotmap sleept (de browser kan een map inlezen) | Geen PowerShell nodig voor functioneel beheerders | Twee implementaties naast elkaar (PowerShell en JavaScript) |
-| C. Tampermonkey-script dat schermen in HelloID uitleest en als snapshot opslaat | Minder handwerk | Breekt bij elke wijziging van de interface; mogelijk in strijd met de gebruiksvoorwaarden (**niet gecontroleerd**); risico bij klanttenants |
-
-**Aanbeveling: A.** Het documentdeel als Markdown, dat ook als HTML of PDF te gebruiken is. C alleen als experiment op je eigen demo-omgeving, en nooit zonder toestemming van Tools4ever en je werkgever.
-
-## Eerste werkende versie
-- Een beschreven mapindeling (`snapshot.json` met klantcode, datum en HelloID-omgeving; daaronder de bestanden).
-- Rapport: lijst met connectors, aantal rules per systeem (uit idee 1), per connector de vergelijking met het V2-template (idee 7: welke bestanden en functies wijken af).
-- Vergelijking van twee snapshots: rules toegevoegd, verwijderd of gewijzigd; connectorscripts gewijzigd (met de regels die verschillen).
-- Verzonnen voorbeeldsnapshots "Klant Appel" en "Klant Peer".
+Een Word-dossier met de hand (veroudert), diff-programma's zoals [WinMerge](https://winmerge.org/) of VS Code (per bestand), mogelijke eigen export- of documentatiefuncties van HelloID (**niet gecontroleerd**; eerst navragen).
 
 ## Risico's
-- **Klantdata:** een snapshot is klantinformatie. Bewaar snapshots alleen op de plek die je werkgever voorschrijft, nooit in de openbare toolrepo. Bij vergelijken tussen klanten: alleen de opbouw in het rapport, geen namen van groepen of personen. Bied een optie om namen te vervangen via de pseudoniemen van idee 5.
-- **Werkgever:** vergelijken tussen klanten kan gevoelig liggen (klant A mag niets van klant B zien). Het rapport is voor intern gebruik; zet dat in de kop van elk rapport.
-- **HelloID:** zonder API is de volledigheid afhankelijk van wat je kopieert. Het rapport toont welke onderdelen ontbreken.
-
-## Open vragen
-- Welke exports bestaan er naast de business rules (mappings, configuratie, gebruikte velden)? Dit eerst navragen; het bepaalt hoeveel handwerk optie A is.
+- **Klantdata:** snapshots zijn klantinformatie; alleen bewaren waar je werkgever dat voorschrijft, nooit in de openbare toolrepo.
+- **Tussen klanten vergelijken** is gevoelig: alleen met `-AlleenOpbouw`, en alleen voor intern gebruik (staat in de kop van het rapport).
+- **Volledigheid:** afhankelijk van wat je kopieert; het dossier toont wat ontbreekt.
 
 ## Omvang en eerste stappen
-Middel: 5 tot 8 avonden, als idee 1, 7 en 9 er al zijn.
-1. Navragen welke exports er zijn.
-2. Mapindeling vastleggen en twee verzonnen snapshots maken.
-3. Rapport per snapshot, daarna de vergelijking.
-
-## Kans op extra functionaliteit
-- **"Gezondheidscheck" per omgeving:** rules zonder voorwaarden, connectors die ver achterlopen op het template, of DryRun-fouten volgens de lint. Een lijst die je bij een periodiek klantgesprek kunt gebruiken.
+Middel: 6 tot 8 avonden, als 1, 3, 7 en 9 er zijn.
+1. Navragen welke exports HelloID biedt.
+2. Mapindeling vastleggen; twee verzonnen snapshots maken (Klant Appel, Klant Peer).
+3. Dossier, daarna de vergelijking.

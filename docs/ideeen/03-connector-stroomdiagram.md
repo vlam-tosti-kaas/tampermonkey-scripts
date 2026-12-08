@@ -1,49 +1,75 @@
-# 03 – Een connector als stroomdiagram
+# 03 – Connector-plaat: een connector als stroomdiagram
+
+**In één zin:** een commando dat een connectorscript leest en er een Mermaid-stroomdiagram van maakt, in twee detailniveaus: een **technisch** diagram per actie voor consultants, en een **levensloopplaat** in gewone taal ("wat gebeurt er bij in dienst, wijziging en uit dienst") voor de klant.
 
 **Aannames**
-- Invoer: één connectorscript (bijvoorbeeld `create.ps1` van een target-connector in de V2-vorm, zie idee 7).
-- Uitvoer: een [Mermaid](https://mermaid.js.org/)-stroomdiagram (tekst), dat een lokale pagina tekent. Mermaid is MIT-gelicenseerd en past als één JavaScript-bestand in de pagina.
-- Doelgroep: consultants die een onbekende connector overnemen, en functioneel beheerders die willen begrijpen "wat gebeurt er bij een nieuwe medewerker".
+- Invoer: de actiescripts van een V2-target-connector (`create.ps1`, `update.ps1`, `enable.ps1`, `disable.ps1`, `delete.ps1`, permissions). Die vorm staat in het publieke [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template).
+- Wanneer HelloID welke actie aanroept (bijvoorbeeld hoeveel dagen na uit dienst er verwijderd wordt) staat in de HelloID-configuratie, niet in het script. Dat deel is **niet gecontroleerd** en moet in de levensloopplaat met de hand worden ingevuld.
+- [Mermaid](https://mermaid.js.org/) (MIT) tekent de diagrammen. GitHub en Azure DevOps-wiki's tonen Mermaid ook direct in Markdown.
+- Werktitel: **Connector-plaat**.
 
-## Doel en voor wie
-Een connector van 200 tot 400 regels in één plaatje: welke controles (correlatie, DryRun), welke API-aanroepen (GET, POST), welke beslissingen (account bestaat wel of niet), en waar het fout kan gaan. Handig bij overdracht, bij een ontwerpdocument voor de klant, en bij het zoeken van fouten.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **HR** | Ziet de levensloopplaat: "bij uit dienst wordt het AD-account uitgeschakeld, na 30 dagen verwijderd" | Begrijpt welke HR-handeling welk gevolg heeft, en waarom een einddatum op tijd moet staan |
+| **Manager** | Krijgt dezelfde plaat in een handleiding of intranetpagina | Weet wat er gebeurt bij een nieuwe medewerker of vertrek; minder vragen bij de servicedesk |
+| **FB** | Gebruikt het technische diagram bij een storing: "waar kan het misgaan bij een update?" | Sneller zelf de oorzaak vinden; minder escalaties |
+| **Bouwer** | Neemt een onbekende connector over en heeft in een minuut de opbouw | Uren uitzoekwerk minder |
+| **Ontwerper** | Neemt de platen op in het ontwerpdocument | Ontwerp en werkelijkheid sluiten aan, en het diagram komt uit de echte code |
+| **Verteller** | Plakt de levensloopplaat in een presentatie of handleiding | Uitleg zonder dat het publiek code hoeft te lezen |
+
+## Hoe het eruitziet
+**Technisch diagram (create.ps1), vereenvoudigd:**
+```mermaid
+flowchart TD
+  A[Start create] --> B{Correlatie aan?}
+  B -- ja --> C[GET /users?filter=...]
+  C --> D{Aantal gevonden}
+  D -- 0 --> E{DryRun?}
+  D -- 1 --> F[Correleren]
+  D -- meer --> X[[Fout: meerdere accounts]]
+  E -- nee --> G[POST /users]
+  E -- ja --> H[Alleen loggen]
+  G & F & H --> I[Success = true + auditlog]
+  B -- nee --> X2[[Fout: correlatie niet ingesteld]]
+```
+**Levensloopplaat (gewone taal, één kolom per actie):**
+```
+ In dienst            Wijziging              Uit dienst             Verwijderen
+ ─────────            ─────────              ──────────             ───────────
+ Account zoeken       Gegevens vergelijken   Account uitschakelen   Account verwijderen
+ Bestaat het?         Alleen wijzigen wat    (naam blijft bestaan)  (na … dagen*)
+  ja → koppelen       anders is
+  nee → aanmaken
+                                             * in te vullen uit de HelloID-instellingen
+```
+Een **viewerpagina** (HTML) toont beide, met knoppen "Opslaan als SVG/PNG" en "Kopieer Mermaid".
+
+## Wat het doet
+- Leest de scripts met de PowerShell-parser (AST): try/catch, if/else (voorwaarde ingekort als label), `Invoke-RestMethod`/`Invoke-WebRequest` met methode en het laatste deel van de URL, DryRun-controles, `throw`, `$outputContext.Success`.
+- Hulpfuncties worden ingeklapt tot één blok.
+- Voor de levensloopplaat: per actie een korte omschrijving uit een sjabloon ("aanmaken", "uitschakelen"), aan te vullen met een klein invulbestand per klant (termijnen, uitzonderingen).
+- Onder elk diagram: bestand, datum, "automatisch gemaakt".
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **AST naar Mermaid**: `ConvertTo-IamFlowchart` in de module van idee 9; viewer als HTML met Mermaid erin | PowerShell + HTML/JS | Altijd hetzelfde resultaat; klopt met de code; lokaal | Drukke diagrammen bij complexe scripts |
+| B. Promptsjabloon voor een AI-chat, plus dezelfde viewer | Tekst | Snel, kan in gewone taal uitleggen | Niet herhaalbaar; kan dingen verzinnen; code gaat naar buiten |
+| C. Pagina roept zelf een AI-API aan | JS | Eén knop | Account en sleutel nodig, kosten, data naar buiten |
+
+**Aanbeveling:** **A** voor beide platen. **B** alleen als aanvulling op het diagram (niet op klantcode), om er een uitleg in gewone taal van te laten maken. **C** laten vallen.
 
 ## Bestaande alternatieven
-- **[PSGraph](https://github.com/KevinMarquette/PSGraph):** PowerShell naar Graphviz, maar je moet zelf de knopen opgeven; het leest geen script.
-- **[code2flow](https://github.com/scottrogowski/code2flow):** maakt diagrammen van aanroepen tussen functies, maar ondersteunt geen PowerShell.
-- **Een AI-chat (Claude) met de vraag "maak hier een Mermaid-diagram van":** werkt vaak goed, maar het resultaat verschilt per keer en kan stappen verzinnen of overslaan. Het script verlaat ook je laptop.
-- **Ontbreekt:** een herhaalbaar diagram dat de HelloID-bouwstenen herkent (DryRun, correlatie, AuditLogs) en lokaal werkt.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Promptsjabloon + lokale viewer**: een vaste prompt die je zelf in Claude plakt, plus een HTML-pagina waarin je de Mermaid-tekst plakt en ziet | Snelste resultaat; Claude kan in gewone taal uitleggen | Niet herhaalbaar; kan onjuist zijn; je plakt code in een externe dienst |
-| B. **PowerShell leest de AST** (dezelfde ontleding als idee 7) en schrijft Mermaid: try/catch, if/else, aanroepen van `Invoke-RestMethod` met methode en URL-pad, `$outputContext`-toewijzingen | Altijd hetzelfde resultaat, klopt met de code, geen data naar buiten | Ingewikkelde scripts geven drukke diagrammen; bouwen kost meer werk |
-| C. Pagina roept de Claude-API rechtstreeks aan met je eigen sleutel | Eén knop | Account en API-sleutel nodig, sleutel in de browser, kosten, data naar buiten. Botst met "geen accounts als het niet hoeft" |
-
-**Aanbeveling: B als kern, A als aanvulling.** B levert het betrouwbare skelet. Daarna kun je het diagram (niet de code) aan Claude geven voor een beschrijving in gewone taal, als de klant dat goed vindt. Laat C vallen.
-
-## Eerste werkende versie
-- `ConvertTo-IamFlowchart -Path create.ps1` (in de module van idee 9) maakt Mermaid-tekst.
-- Herkent: `try`/`catch`, `if`/`else` (met de voorwaarde als label, ingekort), `Invoke-RestMethod`/`Invoke-WebRequest` (methode en het laatste stuk van de URL), DryRun-controle (aparte vorm), `throw` (rode knoop), `$outputContext.Success`.
-- Een HTML-viewer (offline, met Mermaid in het bestand) waarin je de tekst plakt of het `.mmd`-bestand sleept, met een knop "opslaan als SVG".
-- Getest op het publieke [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template) en op een verzonnen connector.
+[PSGraph](https://github.com/KevinMarquette/PSGraph) (zelf de knopen opgeven), [code2flow](https://github.com/scottrogowski/code2flow) (geen PowerShell), een AI-chat (niet herhaalbaar). Wat ontbreekt: een herhaalbaar diagram dat HelloID-bouwstenen herkent, plus een versie in gewone taal voor de klant.
 
 ## Risico's
-- **Klantdata en werkgever:** connectorscripts van klanten kunnen namen, URL's of maatwerklogica bevatten. Optie B houdt alles lokaal. Bij optie A: alleen gebruiken met toestemming, en nooit met configuratiewaarden.
-- **Misleidend diagram:** een diagram laat logica weg (bijvoorbeeld wat er in hulpfuncties gebeurt). Zet onder elk diagram "automatisch gemaakt uit <bestand>, <datum>; hulpfuncties ingeklapt".
-- **HelloID:** het diagram toont de scriptlogica, niet hoe HelloID het script aanroept (welke actie wanneer, en wat er gebeurt bij opnieuw proberen). Dat deel is **niet gecontroleerd** en blijft buiten het diagram.
-- **Grootte:** Mermaid wordt onleesbaar boven ongeveer 60 knopen. Biedt daarom een detailniveau "alleen API-aanroepen en beslissingen".
-
-## Open vragen
-- Moet een diagram over één actie gaan (alleen create), of over de hele levensloop (create, update, enable, disable, delete) naast elkaar? Aanname: eerst één actie; daarna een overzicht met één kolom per actie.
+- **Klantcode** blijft lokaal bij optie A; het diagram zelf bevat alleen URL-paden en voorwaarden, maar controleer op klantnamen (idee 6) voordat je het deelt.
+- **Misleidend:** een diagram laat details weg; daarom de vermelding "automatisch gemaakt, hulpfuncties ingeklapt".
+- **Grootte:** Mermaid wordt onleesbaar boven ongeveer 60 knopen; daarom het detailniveau "alleen beslissingen en API-aanroepen".
 
 ## Omvang en eerste stappen
-Middel tot groot: 5 tot 10 avonden.
-1. Met de hand een Mermaid-diagram tekenen van het V2-template `create.ps1`: dit is het doelbeeld.
-2. Optie A meteen gebruiken (het promptsjabloon is in een uur klaar) om te leren welk detailniveau nuttig is.
-3. De AST-ontleding van idee 7 hergebruiken; eerst alleen try/catch en if/else.
-4. API-aanroepen en DryRun toevoegen, daarna de viewer.
-
-## Kans op extra functionaliteit
-- **Diagram in de README van de connector:** GitHub toont Mermaid in Markdown direct. Een build- of pre-commit-stap kan het diagram bijwerken. Dat sluit aan bij idee 8.
+Middel tot groot: 6 tot 10 avonden.
+1. Met de hand beide platen tekenen voor het V2-template; dat is het doelbeeld. Laat ze zien aan een FB of HR-contactpersoon: is dit begrijpelijk?
+2. AST: try/catch en if/else, daarna API-aanroepen en DryRun.
+3. Viewer en de levensloopplaat met invulbestand.

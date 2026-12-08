@@ -9,22 +9,36 @@ Plannen voor kleine hobbytools naast het werk met HelloID. Er wordt nog niets ge
 - HelloID Provisioning heeft geen API; invoer komt uit CSV-exports.
 - De laptop draait Windows met PowerShell 5.1 en 7. Software installeren mag.
 
+## Rollen (standpunten)
+Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan terug; alleen waar het iets toevoegt.
+
+| Rol | Wie | Wil vooral |
+| --- | --- | --- |
+| **Manager** | Klant: manager of teamleider | In begrijpelijke taal zien wat zijn mensen hebben en waarom; snel akkoord geven; geen IAM-jargon |
+| **FB** | Klant: functioneel beheerder IAM | Grip op rules, fouten en wijzigingen; vragen van de servicedesk snel beantwoorden; zelfstandig werken zonder consultant |
+| **HR** | Klant: HR-medewerker of HR-applicatiebeheer | Dat in dienst, uit dienst en mutaties goed gaan; weten welke HR-velden wat veroorzaken; privacy bewaken |
+| **Bouwer** | Consultant die bouwt en scripts schrijft (de maker) | Minder herhaalwerk, minder fouten, sneller schakelen tussen klanten |
+| **Ontwerper** | Consultant die plant en ideeën uitwerkt | Snel een beeld van de huidige situatie, ontwerpkeuzes onderbouwen, afwijkingen vinden |
+| **Verteller** | Consultant die uitlegt en presenteert aan klant of collega's | Een helder plaatje of overzicht dat zonder uitleg te snappen is, en veilig te tonen |
+
+## Status
+
 | Nr | Idee | Omvang | Status | Plan |
 | --- | --- | --- | --- | --- |
-| 1 | Business rules als tabel met filters | K | klaar | [01](01-business-rules-tabel.md) |
-| 6 | Secrets-regels (gitleaks + pre-commit) | K | klaar | [06](06-secrets-gitleaks.md) |
-| 5 | Anonimiseertool met omkeerbare pseudoniemen | M | klaar | [05](05-anonimiseertool.md) |
-| 2 | Business rules als matrix | K-M | klaar | [02](02-business-rules-matrix.md) |
-| 12 | Tampermonkey-scripts delen met collega's | K | klaar | [12](12-tampermonkey-delen.md) |
-| 7 | Lintregels voor HelloID-scripts | K-M | klaar | [07](07-lintregels-helloid.md) |
-| 9 | Hulpmiddelen als PowerShell-module | K | klaar | [09](09-powershell-module.md) |
-| 3 | Connector als stroomdiagram | M-G | klaar | [03](03-connector-stroomdiagram.md) |
-| 4 | HelloID-omgeving documenteren en vergelijken | M | klaar | [04](04-omgeving-documenteren.md) |
-| 8 | Modulaire connectors met buildstap | M | klaar | [08](08-modulaire-connectors.md) |
-| 10 | Taakbalkwidget voor monitoring | M | klaar | [10](10-taakbalkwidget.md) |
-| 11 | Access-review-generator | M | klaar | [11](11-access-review.md) |
-| 13 | Gebruikersscripts voor bedrijfstools | K | klaar | [13](13-gebruikersscripts-bedrijfstools.md) |
-| 14 | *Eigen voorstel:* testdatagenerator voor NL HR-exports | K-M | klaar | [14](14-testdatagenerator.md) |
+| 1 | Business rules als tabel met filters | K | herzien | [01](01-business-rules-tabel.md) |
+| 6 | Secrets-regels (gitleaks + pre-commit) | K | herzien | [06](06-secrets-gitleaks.md) |
+| 5 | Anonimiseertool met omkeerbare pseudoniemen | M | herzien | [05](05-anonimiseertool.md) |
+| 2 | Business rules als matrix | K-M | herzien | [02](02-business-rules-matrix.md) |
+| 12 | Tampermonkey-scripts delen met collega's | K | herzien: todo | [12](12-tampermonkey-delen.md) |
+| 7 | Lintregels voor HelloID-scripts | K-M | herzien: todo | [07](07-lintregels-helloid.md) |
+| 9 | Hulpmiddelen als PowerShell-module | K | herzien: todo | [09](09-powershell-module.md) |
+| 3 | Connector als stroomdiagram | M-G | herzien: todo | [03](03-connector-stroomdiagram.md) |
+| 4 | HelloID-omgeving documenteren en vergelijken | M | herzien: todo | [04](04-omgeving-documenteren.md) |
+| 8 | Modulaire connectors met buildstap | M | herzien: todo | [08](08-modulaire-connectors.md) |
+| 10 | Taakbalkwidget voor monitoring | M | herzien: todo | [10](10-taakbalkwidget.md) |
+| 11 | Access-review-generator | M | herzien: todo | [11](11-access-review.md) |
+| 13 | Gebruikersscripts voor bedrijfstools | K | herzien: todo | [13](13-gebruikersscripts-bedrijfstools.md) |
+| 14 | *Eigen voorstel:* testdatagenerator voor NL HR-exports | K-M | herzien: todo | [14](14-testdatagenerator.md) |
 
 **Geparkeerd:** business rules importeren via Tampermonkey. Er is geen officiële import of API gevonden, alleen een openstaand verzoek op het feedbackforum. Zie plan 01.
 

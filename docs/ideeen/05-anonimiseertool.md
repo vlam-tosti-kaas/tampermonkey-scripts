@@ -1,62 +1,76 @@
-# 05 – Anonimiseertool met omkeerbare pseudoniemen
+# 05 – Pseudonimiseerder: HR-exports veilig delen, met terugvertalen
+
+**In één zin:** een lokale pagina die een personeelsexport omzet naar consequente, realistische nepnamen en -nummers, waarbij de IAM-logica (tussenvoegsels, e-mailconventies, manager-verwijzingen) blijft kloppen, en die met een sleutelbestand alles weer kan terugvertalen.
 
 **Aannames**
-- Invoer: CSV-exports van personeelsbestanden (HR-bron zoals AFAS of Visma) en HelloID-exports. Geen Excel-bestanden in de eerste versie.
-- "Omkeerbaar" betekent: met een sleutelbestand dat alleen jij hebt, kun je pseudoniemen terugvertalen, ook in vrije tekst, zoals een antwoord van een collega of een AI-tool.
-- Gebruikers: consultants en jijzelf. Functioneel beheerders bij de klant zijn een mogelijke tweede doelgroep.
-- Ik ben geen jurist. Wat hieronder over de AVG staat, is een algemene richtlijn.
+- Invoer: CSV uit een HR-bron (zoals AFAS of Visma) of een HelloID-export. Excel als invoer komt later.
+- "Omkeerbaar" betekent: een versleuteld sleutelbestand vertaalt pseudoniemen terug, ook in vrije tekst (een antwoord van een collega, Tools4ever-support of een AI-tool).
+- Ik ben geen jurist; wat hier over de AVG staat, is een algemene richtlijn.
+- Werktitel: **Pseudonimiseerder**.
 
-## Doel en voor wie
-Een export van echte medewerkers zo omzetten dat je hem kunt delen (met een collega, leverancier of AI-tool) of als testdata kunt gebruiken, terwijl de **IAM-logica blijft kloppen**: namen met tussenvoegsels, accenten, partnernamen, manager-verwijzingen en e-mailadressen die uit de naam zijn afgeleid. Daarna kun je antwoorden en resultaten terugvertalen naar de echte namen.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **HR** | Pseudonimiseert de export **zelf**, vóórdat die naar de consultant gaat; houdt het sleutelbestand | De echte gegevens verlaten HR niet; kleiner risico bij het delen; past bij dataminimalisatie |
+| **FB** | Deelt een probleemgeval met een consultant of leverancier zonder echte namen | Snellere hulp zonder AVG-twijfel |
+| **Bouwer** | Test naamconventies en matching op data met echte randgevallen; vraagt hulp aan een AI-tool met pseudoniemen en vertaalt het antwoord terug | Realistische tests zonder echte personen |
+| **Ontwerper** | Analyseert de structuur (hoeveel dienstverbanden, hoe vaak tussenvoegsels, welke functies) | Ontwerp op basis van echte patronen, zonder namen |
+| **Verteller** | Gebruikt een gepseudonimiseerde (of verzonnen) set in demo's | Demo's die herkenbaar zijn voor de klant, zonder iemand bloot te stellen |
+| **Manager** | Niet direct | — |
+
+## Hoe het eruitziet
+Drie stappen op één pagina:
+```
+① Bestand          ② Kolommen                          ③ Resultaat
+[sleep CSV hier]   Kolom          Type (geraden)       Voorbeeld voor → na
+                   Voornaam       Voornaam        ▼    Jan → Ruben
+                   Voorvoegsel    Tussenvoegsel   ▼    van der → de
+                   Achternaam     Achternaam      ▼    Berg → Wit
+                   Email          E-mail (afgeleid)▼   jan.vanderberg@klant.nl
+                                                        → ruben.dewit@voorbeeld.nl
+                   Manager        Verwijzing → PersNr ▼ 1043 → 7781
+                   Opmerking      Leegmaken       ▼    (vrije tekst)
+                                                   [Pseudonimiseer]
+                   ⚠ 2 groepen kleiner dan 5 (functie "Directeur", afd. "Juridisch")
+[Download CSV]  [Download sleutelbestand 🔒]   Tabblad: [Terugvertalen]
+```
+Tabblad **Terugvertalen:** sleutelbestand + wachtwoord kiezen, daarna een CSV slepen of tekst plakken; de echte waarden komen terug.
+
+## Wat het doet
+- **Consequent:** dezelfde echte waarde krijgt overal hetzelfde pseudoniem, ook over meerdere bestanden met hetzelfde sleutelbestand.
+- **Vorm behouden:** een tussenvoegsel blijft een tussenvoegsel, een accent blijft een accent, een dubbele naam blijft dubbel; partnernaam en naamgebruik blijven consistent. Een BSN wordt 9 cijfers (standaard bewust ongeldig volgens de elfproef). Een IBAN krijgt een kloppend controlegetal en een verzonnen bankcode. Datums schuiven per persoon een paar dagen, zodat de volgorde blijft kloppen.
+- **Afgeleid:** e-mailadres en gebruikersnaam worden opnieuw opgebouwd uit de pseudoniemen, in de vorm van het origineel.
+- **Verwijzingen** (manager, personeelsnummer in andere bestanden) blijven kloppen.
+- **Waarschuwingen:** kleine groepen die herleidbaar zijn; vrije tekstkolommen.
+
+## Scenario's
+1. **HR → consultant:** HR draait de pagina op de eigen pc, stuurt de gepseudonimiseerde export en houdt de sleutel. De consultant vindt 12 personen met een fout in het naamgebruik en meldt de pseudoniem-personeelsnummers. HR vertaalt die terug en lost het op.
+2. **Bouwer en AI-tool:** een connectorlog met namen gaat door de pagina, de vraag gaat naar een AI-tool, en het antwoord wordt geplakt in Terugvertalen.
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **HTML-pagina**, versleuteling met Web Crypto (AES-GCM, sleutel afgeleid van een wachtwoord met PBKDF2) | JavaScript/TypeScript | HR en FB kunnen het zonder installatie; data blijft in de browser | Trager boven ongeveer 100.000 rijen |
+| B. PowerShell-module | PowerShell | Te automatiseren | Niet voor HR |
+| C. Python met [Presidio](https://github.com/microsoft/presidio) voor namen in vrije tekst | Python | Vindt ook namen in opmerkingen en logs | Zware installatie; alleen voor de Bouwer |
+
+**Aanbeveling:** **A**, met de kern (pseudonimiseren en het formaat van het sleutelbestand) als los TypeScript-onderdeel, dat ook in idee 14 wordt gebruikt. **C** pas als vrije tekst echt nodig blijkt.
 
 ## Bestaande alternatieven
-- **[Microsoft Presidio](https://github.com/microsoft/presidio):** sterk in herkennen en vervangen in vrije tekst. Het is Python, kent standaard weinig Nederlandse patronen en heeft geen IAM-logica.
-- **[deduce](https://github.com/vmenger/deduce):** Nederlands, maar gericht op medische tekst en zonder terugvertalen.
-- **[ARX](https://arx.deidentifier.org/):** voor statistische anonimisering. Zwaar, en voor dit doel te academisch.
-- **Faker ([nl_NL](https://faker.readthedocs.io/en/master/locales/nl_NL.html)) en [Bogus](https://github.com/bchavez/Bogus):** maken nepdata, maar vervangen geen bestaande export met behoud van verbanden.
-- **Ontbreekt:** een lokale tool die kolommen in een HR-export consequent vervangt, de vorm van Nederlandse namen en nummers behoudt, verwijzingen tussen rijen heel laat, en terugvertalen ondersteunt.
-
-## Hoe het werkt
-1. Kolommen koppelen aan een **type**: voornaam, tussenvoegsel, achternaam, partnernaam, personeelsnummer, BSN, e-mail of UPN, gebruikersnaam, telefoon, IBAN, geboortedatum, adres en postcode, afdeling, functie, manager (verwijzing naar personeelsnummer), of "laten staan".
-2. Elke unieke echte waarde krijgt **steeds hetzelfde pseudoniem**, zodat de manager-kolom nog naar de juiste rij wijst.
-3. **Vorm behouden:** een naam met tussenvoegsel krijgt een pseudoniem met tussenvoegsel, een naam met een accent (é, ë) een pseudoniem met een accent, een dubbele achternaam een dubbele. Een BSN wordt een getal van 9 cijfers. Een IBAN wordt `NL` met een kloppend controlegetal en een verzonnen bankcode. Datums schuiven per persoon een paar dagen op, zodat de volgorde (in dienst vóór uit dienst) blijft kloppen.
-4. **Afgeleide velden opnieuw opbouwen:** het e-mailadres wordt `pseudovoornaam.pseudoachternaam@voorbeeld.nl`, in dezelfde vorm als het origineel. Zo blijft een naamconventie testbaar.
-5. **Sleutelbestand:** een tabel van echt naar pseudoniem, versleuteld met een wachtwoord. Terugvertalen werkt op een CSV en op geplakte vrije tekst.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Eén HTML-pagina** (dezelfde CSV-lezer als idee 1, sleutelbestand versleuteld via Web Crypto AES-GCM) | Geen installatie, makkelijk te geven aan consultants, data blijft in de browser | Grote bestanden (meer dan 100.000 rijen) worden traag |
-| B. **PowerShell-module** (`ConvertTo-Pseudonym`, `ConvertFrom-Pseudonym`) | Te automatiseren, past in andere scripts | Minder toegankelijk voor niet-technische gebruikers |
-| C. Python met Presidio | Herkent ook namen in vrije tekst | Zware installatie, extra taal naast PowerShell |
-
-**Aanbeveling: A**, met het pseudonimiseren als los JavaScript-onderdeel zonder schermlogica. Een PowerShell-versie (B) kan later hetzelfde formaat van het sleutelbestand lezen.
-
-## Eerste werkende versie
-- CSV inlezen, kolommen aan een type koppelen (het type wordt geraden op de kolomnaam).
-- Namen, personeelsnummer, e-mail, BSN en datums pseudonimiseren met behoud van vorm.
-- Manager-verwijzingen blijven kloppen.
-- Sleutelbestand downloaden (versleuteld) en terugvertalen van een CSV.
-- Een ingebouwde lijst met verzonnen Nederlandse voornamen, achternamen en tussenvoegsels (een paar honderd), zelf samengesteld.
+[Presidio](https://github.com/microsoft/presidio) (vrije tekst, weinig NL-patronen), [deduce](https://github.com/vmenger/deduce) (NL, medische tekst, niet omkeerbaar), [ARX](https://arx.deidentifier.org/) (statistisch, zwaar), Faker of Bogus (alleen nepdata). Wat ontbreekt: consequent vervangen met behoud van IAM-logica en terugvertalen.
 
 ## Risico's
-- **AVG:** gepseudonimiseerde data is nog steeds een persoonsgegeven, zolang een sleutel bestaat ([AVG overweging 26](https://eur-lex.europa.eu/legal-content/NL/TXT/?uri=CELEX:32016R0679)). De tool maakt delen veiliger, maar geeft geen vrijbrief. Zet dat bovenaan de pagina en in de README. Voor echt anonieme testdata: het sleutelbestand niet bewaren.
-- **Werkgever en klant:** mag je klantexports überhaupt op je laptop bewerken en daarna delen? Dat volgt uit de verwerkersovereenkomst, niet uit de tool. Stem dit eerst af met je werkgever, vóór je het bij klanten gebruikt.
-- **Restrisico:** een zeldzame functie of kleine afdeling verraadt nog steeds wie het is. Bied een optie "afdeling en functie ook vervangen" en waarschuw bij groepen kleiner dan 5.
-- **Vrije tekstkolommen** (opmerkingen) worden niet doorzocht. In de eerste versie: zulke kolommen standaard leegmaken.
-- **HelloID:** geen afhankelijkheid.
+- **AVG:** gepseudonimiseerde data blijft een persoonsgegeven zolang er een sleutel is ([AVG overweging 26](https://eur-lex.europa.eu/legal-content/NL/TXT/?uri=CELEX:32016R0679)). Dat staat bovenaan de pagina. Zonder sleutelbestand bewaren ontstaat (bijna) anonieme data.
+- **Verwerkersafspraken:** of je klantexports mag bewerken en delen, volgt uit de afspraken met de klant. Stem het gebruik af met je werkgever; de variant waarin HR zelf pseudonimiseert is het veiligst.
+- **Herleidbaarheid:** zeldzame functies blijven herkenbaar; daarom de waarschuwing en de optie "ook functie en afdeling vervangen".
+- **Vrije tekst** wordt in de eerste versie leeggemaakt, niet doorzocht.
 
 ## Open vragen
-- Moet het pseudoniem van een BSN geldig zijn volgens de elfproef (nodig als een doelsysteem controleert), of juist ongeldig (dan kan het nooit een echt BSN zijn)? Aanname: standaard ongeldig, met een schakelaar.
-- Is Excel als invoer nodig? Aanname: nee, eerst CSV.
+- Elfproef geldig of ongeldig als standaard? Aanname: ongeldig, met een schakelaar.
 
 ## Omvang en eerste stappen
-Middel: 5 tot 8 avonden.
-1. Een verzonnen voorbeeldexport maken van 50 medewerkers met lastige gevallen (tussenvoegsels, accenten, partnernaam, manager-ketens).
-2. Pseudonimiseren als los onderdeel met tests: dezelfde invoer geeft hetzelfde pseudoniem, en de verwijzingen blijven kloppen.
+Middel: 6 tot 8 avonden.
+1. Met idee 14 een verzonnen export van 50 personen met randgevallen maken.
+2. Kern met tests: consequent, vorm behouden, verwijzingen kloppen.
 3. Sleutelbestand en terugvertalen.
-4. Pagina met kolomkoppeling (de CSV-lezer van idee 1 hergebruiken).
-
-## Kans op extra functionaliteit
-- **Testdatagenerator:** met dezelfde namenlijsten en vormregels een volledig verzonnen HR-export maken. Dat levert de voorbeelddata voor álle andere ideeën. Mogelijk nuttiger dan het pseudonimiseren zelf, en zonder AVG-risico.
-- **Controle op lekken na het pseudonimiseren:** zoeken naar echte waarden die toch nog in het resultaat staan, met de klantenlijst uit idee 6.
+4. Pagina met de drie stappen (CSV-lezer uit idee 1).

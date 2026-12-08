@@ -1,50 +1,66 @@
-# 02 – Business rules als matrix
+# 02 – Rechtenmatrix: rules als matrix van rechten × afdelingen of functies
+
+**In één zin:** een extra tabblad in de Rules-verkenner (idee 1) dat de rules toont als matrix, met rechten als rijen en afdelingen of functies als kolommen, zodat gaten, overlap en uitzonderingen in één oogopslag zichtbaar zijn.
 
 **Aannames**
-- Bouwt voort op idee 1: dezelfde pagina, met dezelfde CSV-lezer en kolomkoppeling, en een extra tabblad "Matrix".
-- Voorwaarden in een rule kunnen meer zijn dan "afdeling = X" (bijvoorbeeld "bevat", "niet gelijk aan", combinaties met EN/OF). Hoe dat er in de export uitziet, is **niet gecontroleerd** (zie idee 1).
-- Gebruikers: consultants (ontwerp nalopen) en functioneel beheerders of klanten (begrijpen wie wat krijgt).
+- Bouwt op idee 1: dezelfde pagina, dezelfde CSV-lezer.
+- Voorwaarden kunnen meer zijn dan "veld = waarde" (EN/OF, "bevat", "niet gelijk aan"). Hoe dat in de export staat, is **niet gecontroleerd**.
+- Werktitel: **Rechtenmatrix**.
 
-## Doel en voor wie
-Op één scherm zien welk recht (groep, licentie, account) bij welke afdeling of functie hoort. Zo vind je gaten ("afdeling Y krijgt niets") en overlap ("twee rules geven dezelfde groep"). Dit is het plaatje dat klanten in een ontwerp- of acceptatiegesprek willen zien.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **Manager** | Kijkt naar de kolom van de eigen afdeling: "dit krijgt een nieuwe medewerker bij ons" | Kan zonder IAM-kennis zeggen wat er mist of te veel is; dat is input voor het ontwerp |
+| **FB** | Controleert na wijzigingen of er geen gaten zijn ontstaan; legt de matrix vast als referentie | Overzicht dat in HelloID niet bestaat; houvast bij audits |
+| **HR** | Ziet welke afdelingen en functies rechten bepalen | Begrijpt waarom een nieuwe afdeling of functiecode eerst bij IAM gemeld moet worden |
+| **Ontwerper** | Vergelijkt de huidige matrix met de gewenste (die de klant aanlevert) | Gerichte lijst met verschillen in plaats van een gevoel |
+| **Verteller** | Toont de matrix in een workshop of stuurgroep | Het "plaatje" dat bij een rolmodel hoort, direct uit de werkelijke configuratie |
+| **Bouwer** | Ziet in één scherm welke rules dubbel zijn | Opruimen met minder risico |
+
+## Hoe het eruitziet
+```
+Kolommen: [Afdeling ▼]   Systeem: [Alle ▼]   ☐ Alleen afwijkingen   38 van 45 rules in matrix · 7 complex ⓘ
+
+                        Financiën  HR   ICT  Inkoop  Juridisch  Zorg-Noord
+AD
+  grp-alle-medewerkers     ●       ●    ●     ●        ●          ●
+  grp-fin                  ●                                         
+  grp-hr-dossiers                  ●                                 
+  grp-ict-beheer                        ●●                           ← ●● = twee rules (overlap)
+Entra
+  lic-E3                   ●       ●    ●     ●        ●          
+  lic-F3                                                          ●
+                                                    ↑ lege kolom: Juridisch krijgt alleen basis
+```
+- Hover of klik op een cel: welke rule(s) en welke voorwaarde.
+- Kleuren: ● één rule, ●● overlap (oranje), complexe rule die er mogelijk ook onder valt (grijze ◌).
+- **Verschilweergave:** gewenste matrix (CSV of Excel van de klant) erbij laden; afwijkende cellen rood of groen.
+- **Afdrukweergave** voor A3 of PDF, met datum en bron in de voettekst.
+
+## Scenario's
+1. **Ontwerpworkshop:** de Verteller toont de matrix, de managers zetten per kolom een kruis in een geprinte versie, de Ontwerper verwerkt dat als "gewenste matrix" en laat de verschillen zien.
+2. **Jaarlijkse controle door FB:** export, matrix, afwijkingen tegenover vorig jaar (verschilweergave op twee exports), en de PDF in het auditdossier.
+
+## Techniek
+| Optie | Taal | Voor | Tegen |
+| --- | --- | --- | --- |
+| A. **Matrix op eenvoudige voorwaarden** in dezelfde HTML-pagina; complexe rules apart vermeld | JS/TS | Eenvoudig; eerlijk over wat er niet in past | Onvolledig bij veel complexe rules |
+| B. **Simulatie**: verzonnen of gepseudonimiseerde personen (idee 14 of 5) door de rules halen en tellen | JS/TS | Klopt ook bij complexe voorwaarden; aantallen per cel | De regelsyntaxis van HelloID moet nagebouwd worden, en die is niet volledig bekend |
+| C. Excel-matrix via PowerShell en [ImportExcel](https://github.com/dfinke/ImportExcel) | PowerShell | Klanten willen Excel | Niet interactief |
+
+**Aanbeveling:** **A**, met een knop "exporteer als CSV of Excel" (via een MIT-bibliotheek in de pagina, of als CSV). **B** alleen als je zeker weet hoe HelloID voorwaarden uitvoert.
 
 ## Bestaande alternatieven
-- **Excel-draaitabel** op de export: werkt bij eenvoudige voorwaarden, maar elke keer handwerk, en complexe voorwaarden passen er niet in.
-- **Role-mining in grote IGA-pakketten** (SailPoint, Saviynt): te zwaar en niet gemaakt voor HelloID-rules.
-- **HelloID "rule mining" (bèta):** staat in de [HelloID-changelog](https://helloid.canny.io/changelog/beta-rule-mining), maar ik kon de inhoud **niet bekijken**. Controleer eerst of dit een matrix al deels oplost.
-- **Ontbreekt:** een matrix die direct uit de export komt, lokaal draait en eerlijk laat zien welke rules niet in een matrix passen.
-
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
-| --- | --- | --- |
-| A. **Matrix op voorwaarden**: alleen rules met eenvoudige "veld = waarde"-voorwaarden in de matrix; de rest in een aparte lijst "complexe rules" | Eenvoudig, sluit direct aan op idee 1 | Onvolledig bij veel complexe rules |
-| B. **Simulatie met testpersonen**: een (verzonnen of gepseudonimiseerde) personenlijst langs de rules halen en tellen wie welk recht krijgt | Klopt ook bij complexe voorwaarden; laat aantallen zien | De regelsyntaxis van HelloID moet nagebouwd worden, en die is niet volledig bekend: kans op fouten |
-| C. Matrix in Excel genereren via PowerShell (ImportExcel-module) | Klanten willen vaak Excel | Niet interactief; extra module |
-
-**Aanbeveling: A** als eerste versie, met een duidelijke teller ("38 van 45 rules in matrix, 7 complex"). B pas later, en alleen als je zeker weet hoe HelloID de voorwaarden uitvoert; anders laat de matrix iets anders zien dan wat er werkelijk gebeurt. Exporteer naar CSV, zodat Excel-gebruikers ook bediend worden zonder optie C.
-
-## Eerste werkende versie
-- Keuze: welk veld komt in de kolommen (afdeling, functie, kostenplaats)?
-- Rijen zijn rechten, gegroepeerd per doelsysteem; kolommen zijn de waarden van het gekozen veld.
-- In een cel een vinkje, met de naam van de rule als tooltip. Een cel waar meer dan één rule hetzelfde recht geeft, krijgt een andere kleur (overlap).
-- Lege kolommen ("afdeling zonder rechten") en lege rijen vallen op.
-- Filter per doelsysteem; de matrix exporteren als CSV.
+Excel-draaitabel (handwerk, complexe voorwaarden passen niet), role mining in grote IGA-pakketten (te zwaar), HelloID "rule mining" bèta ([changelog](https://helloid.canny.io/changelog/beta-rule-mining), **niet bekeken**; eerst controleren).
 
 ## Risico's
-- **Misleidend beeld:** een matrix suggereert volledigheid. Toon altijd welke rules niet zijn meegenomen.
-- **Grootte:** 300 rechten × 80 afdelingen is onleesbaar. Daarom filteren, rijen en kolommen inklappen, en een optie "alleen afwijkingen".
-- **Klantdata:** zelfde als idee 1, lokaal en zonder netwerkverzoeken. Een matrix die je met een klant deelt, bevat klantinformatie; dat is in orde binnen het project.
-- **Werkgever:** laag; het is een weergave van een standaardexport.
-
-## Open vragen
-- Gebruiken klanten vooral afdeling, functie of een combinatie? Aanname: de gebruiker kiest één veld; combinaties komen later.
+- **Schijnbare volledigheid:** daarom altijd de teller "x complexe rules niet getoond".
+- **Grootte:** 300 × 80 is onleesbaar; filters, inklappen per systeem, en "alleen afwijkingen".
+- **Klantdata:** lokaal; de PDF is klantinformatie binnen het project.
 
 ## Omvang en eerste stappen
-Klein tot middel: 2 tot 3 avonden bovenop idee 1.
-1. In de voorbeeld-CSV van idee 1 een mix van eenvoudige en complexe rules opnemen.
-2. Herkennen welke voorwaarden eenvoudig zijn.
-3. Matrix tekenen als HTML-tabel met een vaste kop en vaste eerste kolom.
-4. Kleur voor overlap en de teller voor complexe rules.
-
-## Kans op extra functionaliteit
-- **Afwijkingen ten opzichte van een gewenst ontwerp:** een tweede CSV met de gewenste matrix (die de klant aanlevert) naast de werkelijke leggen en de verschillen kleuren. Dit sluit aan bij de access review van idee 11.
+Klein tot middel: 3 avonden bovenop idee 1, plus 2 voor de verschilweergave.
+1. Verzonnen rules met eenvoudige en complexe voorwaarden.
+2. Eenvoudige voorwaarden herkennen; matrix met vaste kop en eerste kolom.
+3. Overlap en de teller; afdrukweergave.
+4. Gewenste matrix inlezen en verschillen kleuren.

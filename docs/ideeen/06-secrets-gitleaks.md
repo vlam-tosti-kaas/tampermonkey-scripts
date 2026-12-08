@@ -1,62 +1,75 @@
-# 06 – Regelset voor secrets in HelloID- en PowerShell-scripts
+# 06 – Deelcontrole: secrets en klantnamen tegenhouden
+
+**In één zin:** een gitleaks-regelset met een globale pre-commit-hook die secrets en klantnamen tegenhoudt vóór een commit, plus een plakpagina die hetzelfde controleert voordat je een script in Teams, een mail of een AI-chat plakt.
 
 **Aannames**
-- [Gitleaks](https://github.com/gitleaks/gitleaks) v8 is de basis. Het is te installeren met `winget install --id Gitleaks.Gitleaks -e` ([winstall](https://winstall.app/apps/Gitleaks.Gitleaks), versie 8.30.1 bij het schrijven).
-- De hook moet in **al je eigen repo's** werken, niet alleen in één. Je werkt op Windows met Git for Windows.
-- Ik heb **geen** officieel formaat van HelloID-API-sleutels of agent-sleutels gevonden. Daarom geen regel die op een HelloID-sleutelformaat zoekt, wel regels op hoe zulke waarden in een script staan.
+- [Gitleaks](https://github.com/gitleaks/gitleaks) v8 is de motor, te installeren met `winget install --id Gitleaks.Gitleaks -e` ([winstall](https://winstall.app/apps/Gitleaks.Gitleaks), versie 8.30.1 bij het schrijven).
+- Ik heb **geen** officieel formaat van HelloID-sleutels gevonden. De regels kijken daarom naar hoe een geheim in een script staat, niet naar het formaat van de sleutel zelf.
+- In de publieke V2-connectorscripts komen instellingen uit `$actionContext.Configuration` (nagelezen in het [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template)).
+- Werktitel: **Deelcontrole**.
 
-## Doel en voor wie
-Voorkomen dat een wachtwoord, client secret, token of klantnaam in een publieke repo terechtkomt. Eerst voor jezelf. Daarna kunnen collega's die ook scripts delen het overnemen met één installatiestap.
+## Doelgroepen en toegevoegde waarde
+| Rol | Wat ze ermee doen | Waarde |
+| --- | --- | --- |
+| **Bouwer** | Hook draait vanzelf bij elke commit, in elke repo | Geen wachtwoord of klantnaam meer per ongeluk op GitHub; geen gênant incident |
+| **Verteller** | Plakt een script in de plakpagina vóór het in een presentatie, Teams of mail gaat | Zichtbaar welke regels gemaskeerd moeten worden; met één klik een gemaskeerde versie |
+| **Ontwerper** | Controleert documenten en voorbeeldbestanden voor een ontwerp | Geen klantnamen in herbruikbare sjablonen |
+| **FB** | Kan de regelset gebruiken voor de eigen scriptrepo (Azure DevOps, GitHub) als de klant scripts in git beheert | Dezelfde bescherming bij de klant |
+| **Manager / HR** | Indirect | Vertrouwen dat de consultant zorgvuldig met hun gegevens omgaat; een concreet antwoord op de vraag "hoe voorkom je datalekken?" |
 
-## Bestaande alternatieven
-- **Gitleaks met standaardregels:** vindt bekende formaten (AWS, Azure AD client secret, private keys), maar mist PowerShell-patronen zoals `ConvertTo-SecureString 'Welkom01!' -AsPlainText`.
-- **[TruffleHog](https://github.com/trufflesecurity/trufflehog)** en **[detect-secrets](https://github.com/Yelp/detect-secrets)**: vergelijkbaar. TruffleHog controleert sleutels live, wat je hier niet wilt.
-- **GitHub secret scanning en push protection** ([docs](https://docs.github.com/code-security/secret-scanning/introduction/about-push-protection)): een goed tweede vangnet, maar het werkt pas bij het pushen, alleen voor bekende formaten, en het weet niets van klantnamen.
-- **[PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer)-regel `PSAvoidUsingPlainTextForPassword`:** kijkt naar parameternamen, niet naar ingevulde waarden.
-- **Ontbreekt:** regels voor PowerShell en HelloID, plus een controle op **klantnamen en klantdomeinen**. Die zijn niet geheim, maar horen ook niet in een publieke repo.
+## Hoe het eruitziet
+**Bij een commit (terminal):**
+```
+PS> git commit -m "Connector bijgewerkt"
+Deelcontrole: 2 problemen gevonden. Commit is tegengehouden.
 
-## Wat de regelset vangt (eerste lijst)
-1. Waarden in een gewone string bij namen als `password`, `secret`, `clientSecret`, `apiKey`, `token` (`$x = '...'`, `-Password '...'`, `"password": "..."`).
-2. `ConvertTo-SecureString ... -AsPlainText` met een vaste waarde.
+  create.ps1:42   Wachtwoord als vaste tekst        $password = '********'
+  create.ps1:88   Klantnaam uit je lokale lijst      https://*****.helloid.com
+
+Oplossen: haal de waarde uit $actionContext.Configuration.
+Echt bedoeld? Voeg  # deelcontrole:toegestaan  toe aan het einde van de regel.
+```
+**Plakpagina (HTML):** links een tekstvak, rechts dezelfde tekst met gemarkeerde regels en een knop **"Kopieer gemaskeerde versie"** (de geheimen vervangen door `<GEHEIM>`, klantnamen door `<KLANT>`).
+
+## Wat de regels vangen
+1. Vaste waarden bij namen als `password`, `secret`, `clientSecret`, `apiKey` of `token`.
+2. `ConvertTo-SecureString '…' -AsPlainText` met een vaste waarde.
 3. `Authorization`-headers met `Bearer` of `Basic` gevolgd door een vaste waarde.
 4. Connection strings met `Password=` of `Pwd=`.
-5. HelloID-subdomeinen (`<naam>.helloid.com`), behalve een lijst met toegestane namen zoals `voorbeeld` en `demo`.
-6. **Klantnamen en klantdomeinen** uit een lokaal bestand dat nooit in een repo komt.
-7. Bestanden die er nooit in horen: `*.pfx`, `*.p12`, `*.key`, exports `*.csv` buiten een map `voorbeelddata/`.
+5. HelloID-subdomeinen `<naam>.helloid.com`, behalve namen uit een lijst met toegestane voorbeelden.
+6. Klantnamen, klantdomeinen en tenant-ID's uit een **lokaal** bestand (`%USERPROFILE%\.deelcontrole\klanten.txt`) dat nooit in git komt.
+7. Bestanden die er niet in horen: `*.pfx`, `*.p12`, `*.key`, en `*.csv` buiten een map `voorbeelddata/`.
+8. Standaardregels van gitleaks (Azure, AWS, private keys) blijven aan via `[extend] useDefault = true`.
+Toegestaan: placeholders (`<geheim>`, `xxxx`), `$actionContext.Configuration.*` en `$configuration.*`.
 
-Uitzonderingen (allowlist): placeholders zoals `<geheim>`, `xxxx`, `$actionContext.Configuration.*` en `$configuration.*`. Zo hoort HelloID een secret aan te leveren; ik heb dat niet kunnen nalezen in de documentatie.
+## Scenario's
+1. **Bouwer** past een connector aan en test met een tijdelijk wachtwoord in de code. Vergeten weg te halen; de commit wordt tegengehouden.
+2. **Verteller** wil in een kennissessie een stuk connector laten zien. Plakt het in de plakpagina, krijgt drie markeringen (één tenantnaam, twee URL's) en kopieert de gemaskeerde versie naar de slides.
+3. **Nieuwe collega** installeert het met één commando en is beschermd in al zijn repo's.
 
-## Manieren om het te bouwen
-| Optie | Voordelen | Nadelen |
+## Techniek
+| Onderdeel | Taal | Toelichting |
 | --- | --- | --- |
-| A. [pre-commit](https://pre-commit.com/)-framework met de officiële gitleaks-hook | Standaard, makkelijk te delen per repo | Python nodig; je moet het per repo aanzetten |
-| B. Eigen hook per repo in `.git/hooks` | Geen extra software | Vergeet je makkelijk bij een nieuwe repo |
-| C. **Eén globale hookmap** (`git config --global core.hooksPath`) met een hook die `gitleaks git --pre-commit --staged --redact` aanroept, plus een eigen configuratiebestand | Werkt meteen in elke repo, ook in nieuwe | Overschrijft hooks die per repo zijn ingesteld (komt bij jou weinig voor) |
+| Regelset | TOML (gitleaks-configuratie) | Eén bron voor alle regels |
+| Installatie | PowerShell (`Install-IamSecretsHook`, module idee 9) | Zet een globale hookmap via `git config --global core.hooksPath` |
+| Hook | Shellscript (Git for Windows voert hooks uit met zijn eigen meegeleverde shell) dat `gitleaks git --pre-commit --staged --redact` aanroept | Werkt zonder pre-commit-framework of Python |
+| Plakpagina | HTML/JavaScript | Leest de regels uit dezelfde TOML (omgezet naar JSON bij het bouwen) en de klantenlijst via een bestandskiezer; niets gaat over het netwerk |
+| Vangnet | GitHub Action met dezelfde configuratie | Voor collega's zonder lokale hook |
 
-**Aanbeveling: C.** Zet daar optie A naast als README-instructie voor collega's die het framework al gebruiken. De configuratie gebruikt `[extend] useDefault = true`, zodat de standaardregels blijven werken en jouw regels er alleen bij komen.
+**Alternatief voor de hook:** het [pre-commit](https://pre-commit.com/)-framework met de officiële gitleaks-hook. Dit is prima voor collega's die het al gebruiken; vermeld het in de README.
 
-## Eerste werkende versie
-- `gitleaks-helloid.toml` met regels 1 t/m 5 en 7.
-- Een PowerShell-installatiescript `Install-SecretsHook.ps1` dat de hookmap aanmaakt en `core.hooksPath` instelt.
-- Een map `tests/` met verzonnen scripts waarin een secret zit (moet falen) en zonder secret (moet slagen). `gitleaks dir tests/` laat het resultaat zien.
-- Regel 6 (klantnamen) als tweede stap: een lokaal bestand `%USERPROFILE%\.gitleaks-klanten.toml` dat het installatiescript met `[extend] path` laat meenemen.
+## Bestaande alternatieven
+Gitleaks-standaardregels (missen PowerShell-patronen en klantnamen), [TruffleHog](https://github.com/trufflesecurity/trufflehog), [detect-secrets](https://github.com/Yelp/detect-secrets), [GitHub push protection](https://docs.github.com/code-security/secret-scanning/introduction/about-push-protection) (pas bij het pushen, en alleen bekende formaten), PSScriptAnalyzer `PSAvoidUsingPlainTextForPassword` (alleen parameternamen). Wat ontbreekt: PowerShell- en HelloID-patronen, klantnamen, en een controle buiten git (plakken).
 
 ## Risico's
-- **Werkgever:** positief. Het beschermt juist klantdata. Zet de klantenlijst nooit in een repo; het installatiescript waarschuwt als dat bestand in een git-map staat.
-- **Valse meldingen:** te strenge regels zorgen dat je de hook gaat omzeilen (`--no-verify`). Begin daarom ruim met de allowlist en houd bij wat er vals gemeld wordt.
-- **Geen garantie:** de hook ziet alleen nieuwe commits. Scan bestaande repo's één keer met `gitleaks git` over de hele geschiedenis.
-- **HelloID:** geen afhankelijkheid van HelloID zelf.
-
-## Open vragen
-- Gebruiken HelloID-scripts altijd `$actionContext.Configuration`, of in oudere connectors ook `$configuration | ConvertFrom-Json`? Dit kun je nakijken in een paar publieke Tools4everBV-repo's op GitHub; beide staan alvast in de allowlist.
+- **Valse meldingen** leiden tot omzeilen (`--no-verify`). Begin met een ruime lijst toegestane waarden en houd bij wat er vals gemeld wordt.
+- **Klantenlijst is zelf gevoelig.** Hij staat buiten elke repo; het installatiescript waarschuwt als hij in een git- of OneDrive-map staat.
+- **Geen garantie voor het verleden:** scan bestaande repo's één keer met `gitleaks git`.
+- **Werkgever:** positief; het is een concrete maatregel voor de omgang met klantdata.
 
 ## Omvang en eerste stappen
-Klein: 1 avond.
-1. Gitleaks installeren met winget en `gitleaks dir` draaien op deze repo om te zien wat de standaardregels melden.
-2. Testbestanden met verzonnen secrets maken.
-3. Regels één voor één toevoegen tot de testbestanden kloppen.
-4. Installatiescript en README.
-
-## Kans op extra functionaliteit
-- **Dezelfde regels in idee 7 (lint)** en in idee 5 (anonimiseren): de lijst met klantnamen kan alle drie de tools voeden.
-- **GitHub Action** die dezelfde configuratie draait bij elke push, als vangnet voor collega's zonder lokale hook.
+Klein: 1 avond voor de hook, 1 à 2 avonden voor de plakpagina.
+1. Gitleaks installeren; `gitleaks dir` draaien op deze repo om de standaardregels te zien.
+2. Testmap met verzonnen goede en foute scripts.
+3. Regels toevoegen tot de testmap klopt; installatiescript en README.
+4. Plakpagina.

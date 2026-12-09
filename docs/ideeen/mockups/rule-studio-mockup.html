@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule Studio – mockup</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--muted:#667085;--line:#e3e6eb;--acc:#2f5bd3;--plus:#1f8a4c;--min:#c0392b;--unk:#b7791f;--soft:#eef2fb}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  body.present{font-size:17px}
+  .mock{background:#fff4d6;border-bottom:1px solid #f0d58c;padding:6px 16px;font-size:12px;color:#7a5b00}
+  header{background:#1d2330;color:#fff;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0 8px 0 0}
+  header .src{font-size:12px;color:#c7cdd8}
+  header .sp{flex:1}
+  header label{font-size:12px;color:#c7cdd8}
+  header input[type=date]{font:inherit;padding:2px 4px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+  .b-ok{background:#d9f2e3;color:#14532d}.b-warn{background:#fdecc8;color:#7a4b00}.b-bad{background:#f9d9d5;color:#7f1d1d}.b-info{background:var(--soft);color:#24408f}
+  nav{display:flex;gap:2px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  nav button{border:0;background:none;padding:11px 14px;font:inherit;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+  nav button.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+  main{padding:16px;max-width:1300px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 10px}
+  .card h3{font-size:14px;margin:12px 0 6px}
+  .row{display:flex;gap:14px;flex-wrap:wrap}.row>.card{flex:1;min-width:260px}
+  .kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+  .kpi .n{font-size:24px;font-weight:700}.kpi .l{font-size:12px;color:var(--muted)}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc;position:sticky;top:0}
+  tr.click{cursor:pointer} tr.click:hover{background:var(--soft)} tr.sel{background:#e2e9fb}
+  .chip{display:inline-block;background:var(--soft);border:1px solid #d6def5;border-radius:4px;padding:0 6px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap}
+  .chip.unk{background:#fdf1d8;border-color:#f0d58c}
+  .ent{display:inline-block;background:#f1f3f6;border-radius:4px;padding:0 6px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap}
+  .plus{color:var(--plus);font-weight:600}.min{color:var(--min);font-weight:600}.unk{color:var(--unk);font-weight:600}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  input[type=text],select,input[type=number],input[type=date]{font:inherit;padding:4px 6px;border:1px solid #cfd5de;border-radius:4px;background:#fff}
+  button.b{font:inherit;padding:5px 12px;border:1px solid #cfd5de;border-radius:5px;background:#fff;cursor:pointer}
+  button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .melding{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .rcard{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .rcard .t{font-weight:600}
+  .mx td,.mx th{text-align:center;padding:4px 6px}.mx td:first-child,.mx th:first-child{text-align:left}
+  .mx .sys td{background:#f4f6f9;font-weight:600;text-align:left}
+  .dot{font-size:15px}.half{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #2f5bd3;background:linear-gradient(90deg,#2f5bd3 50%,#fff 50%);vertical-align:middle}.d1{color:var(--acc)}.d2{color:#d97706}.dq{color:var(--unk)}.dp{color:#7c9be6}
+  .why{background:#fbfcfe;border:1px solid #d6def5;border-radius:8px;padding:12px 14px}
+  .why .ok{color:var(--plus)}.why .no{color:var(--min)}.why .q{color:var(--unk)}
+  .bar{height:16px;border-radius:3px;display:inline-block;vertical-align:middle}
+  .scroll{max-height:460px;overflow:auto}
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px} @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="mock">MOCKUP – Rule Studio (idee 20). Alle gegevens zijn verzonnen (Zorggroep Appelgaard). Het exportformaat is een aanname; de echte rekenregels volgen na de voorbeeld-CSV.</div>
+<header>
+  <h1>Rule Studio</h1>
+  <div class="src">rules: <b>export-appelgaard-2026-12-09.csv</b> (<span id="nRules"></span>) · personen: <b>hr-appelgaard-gepseud.csv</b> (<span id="nPers"></span>)</div>
+  <span class="sp"></span>
+  <label>Peildatum <input type="date" id="peil" value="2026-12-09"></label>
+  <span id="kalib" class="badge b-ok"></span>
+  <button class="b" id="presBtn" title="Grotere letters, namen vervangen">🎥 Presentatiestand</button>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<footer>Rule Studio mockup v0.1 · deze pagina verstuurt niets (Content-Security-Policy: geen netwerkverbindingen) · simulatie, geen garantie</footer>
+
+<script>
+'use strict';
+/* ====================== VERZONNEN EXPORT (CSV) ====================== */
+const RULES_CSV = `Naam,Categorie,Conditions,Entitlements
+"Basis medewerker","Basis","daysbeforecontract=7","AD - Account, AD - grp-alle-medewerkers, Entra - Licentie M365 F3"
+"Kantoor","Afdeling","daysbeforecontract=0, department=oneOf(hr,ict,financien,inkoop,logistiek)","Entra - Licentie M365 E3"
+"Zorg","Afdeling","daysbeforecontract=7, department=oneOf(zorg-noord,zorg-zuid)","Nedap - Account, AD - grp-zorg"
+"Planner zorg","Functie","department=oneOf(zorg-noord,zorg-zuid), title=planner","Nedap - Rol Planner"
+"Leidinggevenden","Functie","title=teamleider","AD - grp-leidinggevenden, Topdesk - Rol Aanvrager"
+"Financiën basis","Afdeling","department=fianciën","AD - grp-fin-rw, Exact - Gebruiker"
+"Controller","Functie","department=financien, title=controller","Exact - Rol Controller"
+"Inkoop","Afdeling","department=inkoop","AD - grp-inkoop, Topdesk - Rol Inkoopaanvrager"
+"Logistiek","Afdeling","department=logistiek","AD - grp-logistiek"
+"Logistiek magazijn","Functie","department=logistiek, title=magazijnier","AD - grp-magazijn-scanner"
+"ICT beheer","Functie","department=ict, title=oneOf(servicedesk,systeembeheerder)","AD - grp-ict-beheer, Topdesk - Rol Behandelaar"
+"ICT systeembeheer","Functie","department=ict, title=systeembeheerder","AD - grp-ict-beheer"
+"Contractbeheer","Functie","department=matches(^inkoop|^fin)","Exact - Rol Contractbeheer"
+"HR","Afdeling","department=hr","AD - grp-hr-dossiers, AFAS - Rol HR-medewerker"
+"Project Noorderlicht","Overig","","AD - grp-project-noorderlicht"`;
+
+/* tweede export (voor Vergelijken): een maand later */
+const RULES_CSV_V2 = RULES_CSV
+  .replace('"AD - grp-inkoop, Topdesk - Rol Inkoopaanvrager"','"AD - grp-inkoop"')
+  .replace('title=planner"','title=oneOf(planner,teamleider)"')
+  .replace(/\n"Project Noorderlicht".*$/,'')
+  + `\n"Thuiszorg","Afdeling","daysbeforecontract=7, department=thuiszorg","Nedap - Account, AD - grp-zorg, AD - grp-thuiszorg"`;
+
+/* vertaallijst technische naam -> gewone taal */
+const NL = {
+  'AD - Account':'Netwerkaccount','AD - grp-alle-medewerkers':'Toegang tot algemene mappen en intranet',
+  'Entra - Licentie M365 F3':'Mail en Teams (licentie F3)','Entra - Licentie M365 E3':'Mail, Teams en Office-programma\'s (licentie E3)',
+  'Nedap - Account':'Zorgdossier (Nedap)','AD - grp-zorg':'Map Zorg','Nedap - Rol Planner':'Roosterplanning in Nedap',
+  'AD - grp-leidinggevenden':'Map Leidinggevenden','Topdesk - Rol Aanvrager':'Aanvragen doen in Topdesk',
+  'AD - grp-fin-rw':'Map Financiën (lezen en schrijven)','Exact - Gebruiker':'Boekhouding (Exact)','Exact - Rol Controller':'Exact: rol Controller',
+  'AD - grp-inkoop':'Map Inkoop','Topdesk - Rol Inkoopaanvrager':'Inkoopaanvragen in Topdesk','AD - grp-logistiek':'Map Logistiek',
+  'AD - grp-magazijn-scanner':'Magazijnscanner','AD - grp-ict-beheer':'ICT-beheertools','Topdesk - Rol Behandelaar':'Meldingen behandelen in Topdesk',
+  'Exact - Rol Contractbeheer':'Exact: contractbeheer','AD - grp-hr-dossiers':'Map HR-dossiers','AFAS - Rol HR-medewerker':'AFAS: HR-medewerker',
+  'AD - grp-project-noorderlicht':'Map Project Noorderlicht','AD - grp-thuiszorg':'Map Thuiszorg'
+};
+const DEPT = {'zorg-noord':'Zorg Noord','zorg-zuid':'Zorg Zuid',hr:'HR',ict:'ICT',financien:'Financiën',inkoop:'Inkoop',logistiek:'Logistiek',facilitair:'Facilitair',thuiszorg:'Thuiszorg'};
+const TITLE = {verpleegkundige:'Verpleegkundige',teamleider:'Teamleider',planner:'Planner','hr-adviseur':'HR-adviseur',servicedesk:'Servicedesk',systeembeheerder:'Systeembeheerder',medewerker:'Medewerker',controller:'Controller',inkoper:'Inkoper',magazijnier:'Magazijnier'};
+const FIELD = {department:'afdeling',title:'functie'};
+
+/* ====================== LEZER ====================== */
+function parseCsv(text){
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(cur);cur='';}
+    else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else if(c!=='\r') cur+=c;}
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows;
+}
+/* splitsen op komma's buiten haakjes: "a=1, b=oneOf(x,y)" -> ["a=1","b=oneOf(x,y)"] */
+function splitTop(s){
+  const out=[];let d=0,cur='';
+  for(const c of s){ if(c==='(')d++; if(c===')')d--; if(c===','&&d===0){out.push(cur.trim());cur='';} else cur+=c; }
+  if(cur.trim())out.push(cur.trim()); return out;
+}
+function parseCond(s){
+  const m=s.match(/^([\w.]+)\s*=\s*(.*)$/); if(!m) return {veld:'?',op:'onbekend',naam:'?',waarden:[],ruw:s};
+  const veld=m[1], v=m[2].trim();
+  if(veld==='daysbeforecontract') return {veld,op:'dagen',n:parseInt(v,10)||0,waarden:[v],ruw:s};
+  const f=v.match(/^(\w+)\((.*)\)$/);
+  if(f){ if(f[1].toLowerCase()==='oneof') return {veld,op:'in',waarden:f[2].split(',').map(x=>x.trim()),ruw:s};
+         return {veld,op:'onbekend',naam:f[1],waarden:[f[2]],ruw:s}; }
+  return {veld,op:'in',waarden:[v],ruw:s};
+}
+function parseRules(csv){
+  return parseCsv(csv).slice(1).filter(r=>r.length>=4).map(r=>({naam:r[0],categorie:r[1],conds:splitTop(r[2]).map(parseCond),ents:splitTop(r[3]),ruwCond:r[2]}));
+}
+
+/* ====================== VERZONNEN PERSONEN ====================== */
+const VN=['Sanne','Daan','Emma','Lucas','Julia','Sem','Tess','Milan','Lotte','Noah','Fleur','Thijs','Iris','Bram','Anouk','Ruben','Eva','Jesse','Maud','Lars','Femke','Niels','Sophie','Joris'];
+const AN=['de Vries','Jansen','van den Berg','Bakker','Visser','Smit','Meijer','de Boer','Mulder','de Groot','Bos','Vos','Peters','Hendriks','van Leeuwen','Dekker','Brouwer','de Wit','Dijkstra','Smits'];
+const T=[['zorg-noord','verpleegkundige',6],['zorg-noord','teamleider',1],['zorg-noord','planner',1],['zorg-zuid','verpleegkundige',5],['zorg-zuid','teamleider',1],['zorg-zuid','planner',1],
+ ['hr','hr-adviseur',3],['hr','teamleider',1],['ict','servicedesk',3],['ict','systeembeheerder',2],['ict','teamleider',1],['financien','medewerker',2],['financien','controller',1],
+ ['inkoop','inkoper',4],['inkoop','teamleider',1],['logistiek','magazijnier',4],['logistiek','medewerker',2],['logistiek','teamleider',1],['facilitair','medewerker',2]];
+const PERSONS=[];(()=>{let i=0;for(const [d,t,n] of T)for(let k=0;k<n;k++){
+  const p={id:'P'+String(1001+i),naam:VN[i%VN.length]+' '+AN[(i*7)%AN.length],contracts:[{department:d,title:t,start:'20'+(15+(i%9))+'-0'+(1+i%9)+'-01',end:null}]};
+  if(i===4){p.contracts[0].start='2027-01-15';p.nieuw=true;}
+  if(i===11){p.contracts[0].start='2027-02-01';p.nieuw=true;}
+  if(i===20){p.contracts[0].end='2026-11-30';}
+  if(i===2){p.contracts.push({department:'hr',title:'hr-adviseur',start:'2025-01-01',end:null});}
+  PERSONS.push(p);i++;}})();
+const teamleider=d=>PERSONS.find(p=>p.contracts[0].department===d&&p.contracts[0].title==='teamleider');
+const managerOf=p=>{const c=p.contracts[0];if(c.title==='teamleider')return 'Directie';const t=teamleider(c.department);return t?t.naam:'(geen)';};
+
+/* ====================== REKENKERN ====================== */
+const D=s=>Date.parse(s+'T00:00:00Z'); const addDays=(s,n)=>new Date(D(s)+n*864e5).toISOString().slice(0,10);
+const fmt=s=>s?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):'–';
+function evalRuleContract(rule,c,peil){
+  const dc=rule.conds.find(x=>x.op==='dagen'); const n=dc?dc.n:0;
+  const active=D(peil)>=D(addDays(c.start,-n))&&(!c.end||D(peil)<=D(c.end));
+  const det=[{label:`contract actief op peildatum (start ${fmt(c.start)}${n?`, ${n} dagen ervoor`:''}${c.end?`, einde ${fmt(c.end)}`:''})`,ok:active}];
+  let res=active?'ja':'nee';
+  for(const k of rule.conds){ if(k.op==='dagen')continue; const v=c[k.veld]; let ok;
+    if(k.op==='in') ok=k.waarden.includes(v); else ok=null;
+    det.push({veld:k.veld,label:k.op==='onbekend'?`${k.veld} = ${k.naam}(${k.waarden.join(',')})  — onbekende operator`:`${k.veld} = ${k.waarden.length>1?'oneOf('+k.waarden.join(',')+')':k.waarden[0]}`,waarde:v,ok});
+    if(ok===false)res='nee'; else if(ok===null&&res==='ja')res='?'; }
+  if(!active)res='nee'; return {res,det};
+}
+function evalRule(rule,p,peil){ let best=null;
+  for(const c of p.contracts){const r=evalRuleContract(rule,c,peil);r.c=c;
+    if(!best||rank(r.res)>rank(best.res))best=r;} return best; }
+const rank=r=>r==='ja'?2:r==='?'?1:0;
+function personEnts(p,rules,peil){ const m={};
+  for(const r of rules){const e=evalRule(r,p,peil); for(const ent of r.ents){ if(!m[ent])m[ent]={status:'nee',via:[]};
+      m[ent].via.push({rule:r,...e}); if(rank(e.res)>rank(m[ent].status))m[ent].status=e.res; }}
+  return m; }
+const setOf=(m,st)=>new Set(Object.keys(m).filter(k=>m[k].status===st));
+function clonePersons(ps){return ps.map(p=>({...p,contracts:p.contracts.map(c=>({...c}))}));}
+
+/* ====================== STATUS ====================== */
+let RULES=parseRules(RULES_CSV), RULES2=parseRules(RULES_CSV_V2);
+const S={tab:'Wat-als',peil:'2026-12-09',present:false,scen:0,selPerson:null,verkView:'tabel',q:'',rap:'Functiekaart'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pname=p=>S.present?'Persoon '+(PERSONS.indexOf(p)+1):p.naam;
+const nl=e=>NL[e]||e;
+const entChip=e=>`<span class="ent" title="${esc(e)}">${esc(S.present||S.tab!=='Verkennen'?nl(e):e)}</span>`;
+
+/* ====================== SCENARIO'S ====================== */
+function scenarios(){
+  const sanne=PERSONS[0];
+  return [
+   {naam:'Reorganisatie: Inkoop gaat op in Logistiek',datum:'2027-01-01',sel:{veld:'department',waarde:'inkoop'},wijzig:{veld:'department',naar:'logistiek'},
+    toel:'HR voegt per 1 januari de afdeling Inkoop samen met Logistiek. Wat verandert er voor de medewerkers van Inkoop?'},
+   {naam:`Promotie: ${sanne.naam} wordt teamleider`,datum:'2027-02-01',sel:{id:sanne.id},wijzig:{veld:'title',naar:'teamleider'},
+    toel:'Eén medewerker krijgt per 1 februari een nieuwe functie. Wat krijgt zij erbij en wat verliest zij?'},
+   {naam:'Nieuwe afdeling: Zorg Zuid wordt Thuiszorg',datum:'2027-03-01',sel:{veld:'department',waarde:'zorg-zuid'},wijzig:{veld:'department',naar:'thuiszorg'},
+    toel:'HR voert een nieuwe afdelingscode in. Bestaan er al rules voor deze afdeling?'},
+   {naam:'Rulewijziging: E3-licentie ook voor alle teamleiders',datum:null,extraRule:{naam:'E3 leidinggevenden (nieuw)',categorie:'Functie',conds:[parseCond('title=teamleider')],ents:['Entra - Licentie M365 E3'],ruwCond:'title=teamleider'},
+    toel:'De Ontwerper wil een nieuwe rule toevoegen. Wie krijgt de duurdere licentie erbij, en wat kost dat?'},
+   {naam:'Peildatum: wie is er klaar op 1 februari?',datum:'2027-02-01',alleenDatum:true,
+    toel:'Geen wijziging, alleen een andere datum. Wat hebben nieuwe medewerkers op hun startdatum, en wat vervalt er?'}
+  ];
+}
+function runScenario(sc){
+  const datum=sc.datum||S.peil;
+  const voorDatum=sc.alleenDatum?S.peil:datum;
+  const na=clonePersons(PERSONS); let rulesNa=RULES;
+  if(sc.wijzig){ for(const p of na){ for(const c of p.contracts){
+      if(sc.sel.id?p.id===sc.sel.id&&c===p.contracts[0]:c[sc.sel.veld]===sc.sel.waarde) c[sc.wijzig.veld]=sc.wijzig.naar; } } }
+  if(sc.extraRule) rulesNa=RULES.concat([sc.extraRule]);
+  const res=[];
+  PERSONS.forEach((p,i)=>{ const v=personEnts(p,RULES,voorDatum), n=personEnts(na[i],rulesNa,datum);
+    const vj=setOf(v,'ja'), nj=setOf(n,'ja'), nq=setOf(n,'?');
+    const plus=[...nj].filter(e=>!vj.has(e)), min=[...vj].filter(e=>!nj.has(e)&&!nq.has(e));
+    const vq=setOf(v,'?'); const unk=[...nq].filter(e=>!vq.has(e)); /* alleen rechten die door het scenario onbekend worden */
+    const geraakt=plus.length||min.length||(sc.wijzig&&JSON.stringify(p.contracts)!==JSON.stringify(na[i].contracts));
+    res.push({p,na:na[i],plus,min,unk,geraakt,v,n}); });
+  return {datum,voorDatum,res,rulesNa};
+}
+
+/* ====================== TABBLADEN ====================== */
+const TABS=['Verkennen','Matrix','Wat-als','Vergelijken','Afwijkingen','Testset','Rapporten'];
+function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${t===S.tab?'on':''}" data-tab="${t}">${t}</button>`).join('');}
+document.getElementById('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){S.tab=t;S.selPerson=null;render();}};
+document.getElementById('peil').onchange=e=>{S.peil=e.target.value||'2026-12-09';render();};
+document.getElementById('presBtn').onclick=()=>{S.present=!S.present;document.body.classList.toggle('present',S.present);render();};
+
+function meldingen(rules){
+  const out=[]; const hrVals={department:new Set(),title:new Set()};
+  PERSONS.forEach(p=>p.contracts.forEach(c=>{hrVals.department.add(c.department);hrVals.title.add(c.title);}));
+  for(const r of rules){
+    if(!r.conds.length) out.push(['b-bad','Rule zonder voorwaarden',`<b>${esc(r.naam)}</b> geldt voor iedereen. Bedoeld?`]);
+    for(const k of r.conds){ if(k.op==='onbekend') out.push(['b-warn','Onbekende operator',`<b>${esc(r.naam)}</b>: <code>${esc(k.ruw)}</code> wordt niet beoordeeld (uitkomst "?")`]);
+      if(k.op==='in'&&hrVals[k.veld]) for(const w of k.waarden) if(!hrVals[k.veld].has(w)) out.push(['b-bad','Waarde bestaat niet in HR',`<b>${esc(r.naam)}</b>: ${esc(k.veld)} = "${esc(w)}" komt bij geen enkele medewerker voor (tikfout?)`]); }
+    const n=PERSONS.filter(p=>evalRule(r,p,S.peil).res==='ja').length;
+    if(n===0&&r.conds.every(k=>k.op!=='onbekend')) out.push(['b-warn','Ongebruikte rule',`<b>${esc(r.naam)}</b> raakt op de peildatum niemand`]);
+  }
+  const byEnt={}; RULES.forEach(r=>r.ents.forEach(e=>(byEnt[e]=byEnt[e]||[]).push(r.naam)));
+  for(const [e,rs] of Object.entries(byEnt)) if(rs.length>1&&!e.includes('Licentie')) out.push(['b-info','Overlap',`${esc(e)} wordt gegeven door ${rs.map(x=>'<b>'+esc(x)+'</b>').join(' en ')}`]);
+  for(const w of hrVals.department) if(!rules.some(r=>r.conds.some(k=>k.veld==='department'&&k.waarden.includes(w)))) out.push(['b-warn','HR-waarde zonder rule',`Afdeling "${esc(DEPT[w]||w)}" komt in HR voor maar in geen enkele afdelingsrule`]);
+  return out;
+}
+function condChips(r){ if(!r.conds.length) return '<span class="muted small">(geen voorwaarden)</span>';
+  return r.conds.map(k=>`<span class="chip ${k.op==='onbekend'?'unk':''}">${esc(k.ruw)}</span>`).join(''); }
+function ruleSentence(r){
+  const parts=[];let dagen=null;
+  for(const k of r.conds){ if(k.op==='dagen'){dagen=k.n;continue;}
+    const lab=FIELD[k.veld]||k.veld; const vals=k.waarden.map(w=>(k.veld==='department'?DEPT[w]:TITLE[w])||w);
+    parts.push(k.op==='onbekend'?`${lab} voldoet aan een voorwaarde die de tool niet kent`:`${lab} <b>${vals.map(esc).join('</b> of <b>')}</b>`); }
+  const wie=parts.length?'Iedereen met '+parts.join(' én '):'<b>Iedereen</b>';
+  const wanneer=dagen?` — vanaf ${dagen} dagen vóór de startdatum`:'';
+  return `${wie} krijgt ${r.ents.map(e=>'<b>'+esc(nl(e))+'</b>').join(', ')}${wanneer}.`;
+}
+
+function vVerkennen(){
+  const q=S.q.toLowerCase(); const rs=RULES.filter(r=>!q||(r.naam+r.ruwCond+r.ents.join()).toLowerCase().includes(q));
+  const ms=meldingen(RULES);
+  return `<div class="grid2"><div class="card"><div class="tools"><input type="text" id="q" placeholder="Zoek op rule, voorwaarde of recht…" value="${esc(S.q)}" style="flex:1">
+   <button class="b ${S.verkView==='tabel'?'p':''}" data-v="tabel">Tabel</button><button class="b ${S.verkView==='kaart'?'p':''}" data-v="kaart">Kaarten (gewone taal)</button></div>
+   <div class="small muted" style="margin-bottom:6px">${rs.length} van ${RULES.length} rules</div>
+   ${S.verkView==='tabel'?`<div class="scroll"><table><tr><th>Rule</th><th>Categorie</th><th>Voorwaarden</th><th>Entitlements</th><th>Personen</th></tr>
+   ${rs.map(r=>`<tr><td><b>${esc(r.naam)}</b></td><td>${esc(r.categorie)}</td><td>${condChips(r)}</td><td>${r.ents.map(entChip).join('')}</td><td>${PERSONS.filter(p=>evalRule(r,p,S.peil).res==='ja').length}</td></tr>`).join('')}</table></div>`
+   :rs.map(r=>`<div class="rcard"><div class="t">${esc(r.naam)} <span class="muted small">· ${esc(r.categorie)}</span></div><div>${ruleSentence(r)}</div></div>`).join('')}
+  </div><div class="card"><h2>Meldingen (${ms.length})</h2>${ms.map(m=>`<div class="melding"><span class="badge ${m[0]}">${m[1]}</span><div class="small">${m[2]}</div></div>`).join('')}</div></div>`;
+}
+
+function vMatrix(){
+  const depts=['zorg-noord','zorg-zuid','hr','ict','financien','inkoop','logistiek','facilitair'];
+  const ents=[...new Set(RULES.flatMap(r=>r.ents))].sort();
+  const sys=[...new Set(ents.map(e=>e.split(' - ')[0]))];
+  const cell=(e,d)=>{ const rs=RULES.filter(r=>r.ents.includes(e)); let full=[],part=[],unk=[];
+    for(const r of rs){ const dc=r.conds.find(k=>k.veld==='department'); const other=r.conds.some(k=>k.veld!=='department'&&k.op!=='dagen');
+      if(dc&&dc.op==='onbekend'){unk.push(r.naam);continue;}
+      if(!dc||dc.waarden.includes(d)) (other?part:full).push(r.naam); }
+    const t=[...full,...part,...unk].join(', ');
+    if(full.length>1) return `<span class="dot d2" title="${esc(t)}">●●</span>`;
+    if(full.length) return `<span class="dot d1" title="${esc(t)}">●</span>`;
+    if(part.length) return `<span class="half" title="${esc(t)} (alleen bepaalde functies)"></span>`;
+    if(unk.length) return `<span class="dot dq" title="${esc(t)} (niet te beoordelen)">?</span>`; return ''; };
+  let rows=''; for(const s of sys){ rows+=`<tr class="sys"><td colspan="${depts.length+1}">${esc(s)}</td></tr>`;
+    for(const e of ents.filter(x=>x.startsWith(s+' - '))) rows+=`<tr><td>${esc(S.present?nl(e):e.split(' - ')[1])} <span class="muted small">${S.present?'':esc(nl(e))}</span></td>${depts.map(d=>`<td>${cell(e,d)}</td>`).join('')}</tr>`; }
+  return `<div class="card"><h2>Rechtenmatrix — rechten × afdeling</h2>
+   <div class="small muted" style="margin-bottom:8px"><span class="dot d1">●</span> hele afdeling · <span class="half"></span> alleen bepaalde functies · <span class="dot d2">●●</span> meerdere rules (overlap) · <span class="dot dq">?</span> niet te beoordelen · leeg = niet. Beweeg over een cel voor de rule.</div>
+   <div class="scroll"><table class="mx"><tr><th>Recht</th>${depts.map(d=>`<th>${esc(DEPT[d])}</th>`).join('')}</tr>${rows}</table></div>
+   <div class="small muted" style="margin-top:8px">Opvallend: de kolom <b>Financiën</b> heeft geen afdelingsrechten (rule "Financiën basis" gebruikt de waarde "fianciën"). <b>Facilitair</b> krijgt alleen de basis.</div></div>`;
+}
+
+function vWatAls(){
+  const scs=scenarios(); const sc=scs[S.scen]; const R=runScenario(sc);
+  const ger=R.res.filter(x=>x.geraakt); const per={};
+  ger.forEach(x=>{x.plus.forEach(e=>{(per[e]=per[e]||{p:0,m:0}).p++;});x.min.forEach(e=>{(per[e]=per[e]||{p:0,m:0}).m++;});});
+  const unkN=ger.filter(x=>x.unk.length).length;
+  const meld=[]; if(sc.wijzig&&sc.wijzig.veld==='department'&&!RULES.some(r=>r.conds.some(k=>k.veld==='department'&&k.waarden.includes(sc.wijzig.naar))))
+    meld.push(`De nieuwe waarde <b>${esc(DEPT[sc.wijzig.naar]||sc.wijzig.naar)}</b> komt in <b>geen enkele rule</b> voor. Deze medewerkers houden alleen de basisrechten. Pas eerst de rules aan.`);
+  if(unkN) meld.push(`${unkN} persoon/personen met een rule die niet te beoordelen is (onbekende operator). Controleer met de preview in HelloID.`);
+  let kosten=''; if(sc.extraRule){const n=per['Entra - Licentie M365 E3']?.p||0; kosten=`<div class="kpi"><div class="n">€ ${(n*(33.75-7.5)*12).toLocaleString('nl-NL')}</div><div class="l">extra per jaar (${n} × E3 i.p.v. F3, voorbeeldprijzen)</div></div>`;}
+  const sel=S.selPerson&&R.res.find(x=>x.p.id===S.selPerson);
+  return `<div class="card"><div class="tools"><b>Scenario</b> <select id="scen">${scs.map((s,i)=>`<option value="${i}" ${i===S.scen?'selected':''}>${esc(s.naam)}</option>`).join('')}</select>
+    <button class="b">＋ Nieuw scenario</button><button class="b">💾 Bewaar (JSON)</button><button class="b">🖨 Scenariorapport</button></div>
+   <div class="small">${esc(sc.toel)}</div>
+   <div class="small muted" style="margin-top:6px">${sc.wijzig?`① Wie: ${sc.sel.id?esc(pname(PERSONS.find(p=>p.id===sc.sel.id))):`${FIELD[sc.sel.veld]} = ${esc(DEPT[sc.sel.waarde]||sc.sel.waarde)}`} &nbsp; ② Wat: ${FIELD[sc.wijzig.veld]} → <b>${esc(DEPT[sc.wijzig.naar]||TITLE[sc.wijzig.naar]||sc.wijzig.naar)}</b> &nbsp; ③ Vanaf: ${fmt(R.datum)}`:
+     sc.extraRule?`Nieuwe rule: <b>${esc(sc.extraRule.naam)}</b> — ${condChips(sc.extraRule)} → ${sc.extraRule.ents.map(entChip).join('')} · peildatum ${fmt(R.datum)}`:
+     `Vergelijking ${fmt(R.voorDatum)} → <b>${fmt(R.datum)}</b>`}</div></div>
+  <div class="kpis"><div class="kpi"><div class="n">${ger.length}</div><div class="l">personen geraakt</div></div>
+   <div class="kpi"><div class="n plus">+${ger.reduce((a,x)=>a+x.plus.length,0)}</div><div class="l">rechten erbij</div></div>
+   <div class="kpi"><div class="n min">−${ger.reduce((a,x)=>a+x.min.length,0)}</div><div class="l">rechten eraf</div></div>
+   <div class="kpi"><div class="n unk">${unkN}</div><div class="l">niet te beoordelen</div></div>${kosten}</div>
+  ${meld.map(m=>`<div class="card" style="border-left:4px solid var(--unk)">⚠ ${m}</div>`).join('')}
+  <div class="grid2"><div>
+   <div class="card"><h2>Per recht</h2><table><tr><th>Recht</th><th>Erbij</th><th>Eraf</th></tr>
+    ${Object.entries(per).sort().map(([e,v])=>`<tr><td>${entChip(e)} <span class="muted small">${esc(e)}</span></td><td class="plus">${v.p?'+'+v.p:''}</td><td class="min">${v.m?'−'+v.m:''}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">Geen verschillen</td></tr>'}</table></div>
+   <div class="card"><h2>Per persoon <span class="muted small">(klik voor “Waarom?”)</span></h2><div class="scroll"><table><tr><th>Persoon</th><th>Manager</th><th>Wijziging</th></tr>
+    ${ger.map(x=>`<tr class="click ${S.selPerson===x.p.id?'sel':''}" data-p="${x.p.id}"><td>${esc(pname(x.p))}${x.p.nieuw?' <span class="badge b-info">nieuw</span>':''}</td><td class="small">${esc(S.present?'':managerOf(x.p))}</td>
+     <td>${x.plus.map(e=>`<span class="plus">+ ${esc(nl(e))}</span>`).join('<br>')}${x.plus.length&&x.min.length?'<br>':''}${x.min.map(e=>`<span class="min">− ${esc(nl(e))}</span>`).join('<br>')}${x.unk.length?`<br><span class="unk">? ${x.unk.map(nl).map(esc).join(', ')}</span>`:''}${!x.plus.length&&!x.min.length&&!x.unk.length?'<span class="muted">geen gevolgen voor rechten</span>':''}</td></tr>`).join('')}</table></div></div>
+  </div><div>${sel?whyPanel(sel,R):`<div class="card muted">Klik links op een persoon om per recht te zien <b>waarom</b> het erbij komt of vervalt.</div>`}</div></div>`;
+}
+function whyPanel(x,R){
+  const ents=[...new Set([...x.plus,...x.min,...x.unk])];
+  const was=x.p.contracts[0];
+  const one=(m,label,peil)=>m?m.via.map(v=>`<div style="margin:4px 0 2px"><b>${esc(v.rule.naam)}</b> → <span class="${v.res==='ja'?'ok':v.res==='?'?'q':'no'}">${v.res==='ja'?'✔ voldoet':v.res==='?'?'? niet te beoordelen':'✘ voldoet niet'}</span></div>
+     ${v.det.map(d=>`<div class="small" style="margin-left:14px"><span class="${d.ok===true?'ok':d.ok===null?'q':'no'}">${d.ok===true?'✔':d.ok===null?'?':'✘'}</span> ${esc(d.label)}${d.waarde!==undefined?` <span class="muted">waarde: ${esc(DEPT[d.waarde]||TITLE[d.waarde]||d.waarde)}${was&&d.veld&&was[d.veld]!==d.waarde?` (was: ${esc(DEPT[was[d.veld]]||TITLE[was[d.veld]]||was[d.veld])})`:''}</span>`:''}</div>`).join('')}`).join(''):'';
+  return `<div class="why"><h2 style="margin-top:0">Waarom? — ${esc(pname(x.p))}</h2>
+   ${ents.map(e=>`<h3>${esc(nl(e))} <span class="muted small">${esc(e)}</span> ${x.plus.includes(e)?'<span class="badge b-ok">erbij</span>':x.min.includes(e)?'<span class="badge b-bad">eraf</span>':'<span class="badge b-warn">?</span>'}</h3>
+     <div class="small muted">Na (${fmt(R.datum)}):</div>${one(x.n[e])}`).join('')||'<div class="muted">Geen wijzigingen in rechten.</div>'}</div>`;
+}
+
+function vVergelijken(){
+  const a=Object.fromEntries(RULES.map(r=>[r.naam,r])), b=Object.fromEntries(RULES2.map(r=>[r.naam,r]));
+  const nieuw=RULES2.filter(r=>!a[r.naam]), weg=RULES.filter(r=>!b[r.naam]), gewijzigd=RULES2.filter(r=>a[r.naam]&&(a[r.naam].ruwCond!==r.ruwCond||a[r.naam].ents.join()!==r.ents.join()));
+  let plus=0,min=0; PERSONS.forEach(p=>{const v=setOf(personEnts(p,RULES,S.peil),'ja'),n=setOf(personEnts(p,RULES2,S.peil),'ja');plus+=[...n].filter(e=>!v.has(e)).length;min+=[...v].filter(e=>!n.has(e)).length;});
+  const diffEnts=(o,n)=>[...n.ents.filter(e=>!o.ents.includes(e)).map(e=>`<span class="plus">+ ${esc(e)}</span>`),...o.ents.filter(e=>!n.ents.includes(e)).map(e=>`<span class="min">− ${esc(e)}</span>`)].join('<br>');
+  return `<div class="card"><div class="tools"><b>Vergelijk</b> <span class="chip">export-appelgaard-2026-12-09.csv</span> → <span class="chip">export-appelgaard-2027-01-09.csv</span>
+   <span class="muted small">controlecodes 7F3A…E21 → 91C0…4B8</span><span style="flex:1"></span><button class="b">🖨 Wijzigingsbewijs</button></div>
+   <div class="kpis"><div class="kpi"><div class="n plus">${nieuw.length}</div><div class="l">rules nieuw</div></div><div class="kpi"><div class="n min">${weg.length}</div><div class="l">rules verwijderd</div></div>
+    <div class="kpi"><div class="n unk">${gewijzigd.length}</div><div class="l">rules gewijzigd</div></div><div class="kpi"><div class="n">+${plus} / −${min}</div><div class="l">effect op toekenningen (peildatum)</div></div></div>
+   <table><tr><th>Status</th><th>Rule</th><th>Voorwaarden</th><th>Entitlements</th></tr>
+   ${nieuw.map(r=>`<tr><td><span class="badge b-ok">nieuw</span></td><td><b>${esc(r.naam)}</b></td><td>${condChips(r)}</td><td>${r.ents.map(entChip).join('')}</td></tr>`).join('')}
+   ${weg.map(r=>`<tr><td><span class="badge b-bad">verwijderd</span></td><td><b>${esc(r.naam)}</b></td><td>${condChips(r)}</td><td>${r.ents.map(entChip).join('')}</td></tr>`).join('')}
+   ${gewijzigd.map(r=>{const o=a[r.naam];return `<tr><td><span class="badge b-warn">gewijzigd</span></td><td><b>${esc(r.naam)}</b></td><td>${o.ruwCond!==r.ruwCond?`<span class="min">− ${esc(o.ruwCond)}</span><br><span class="plus">+ ${esc(r.ruwCond)}</span>`:'<span class="muted">ongewijzigd</span>'}</td><td>${diffEnts(o,r)||'<span class="muted">ongewijzigd</span>'}</td></tr>`}).join('')}</table></div>`;
+}
+
+function werkelijk(){ /* verzonnen 'werkelijke' toekenningen met afwijkingen */
+  const m={}; PERSONS.forEach((p,i)=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');
+    if(p.contracts[0].department==='financien'){s.add('AD - grp-fin-rw');s.add('Exact - Gebruiker');}
+    if([0,6,13].includes(i))s.add('Topdesk - Rol Behandelaar'); if(i===24)s.add('AD - grp-fin-rw');
+    if([3,9].includes(i))s.delete('Nedap - Account'); m[p.id]=s;}); return m; }
+function vAfwijkingen(){
+  const W=werkelijk(); let ok=0; const hand=[],ontb=[];
+  PERSONS.forEach(p=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');const w=W[p.id];
+    w.forEach(e=>{if(s.has(e))ok++;else hand.push([p,e]);}); s.forEach(e=>{if(!w.has(e))ontb.push([p,e]);});});
+  const tot=ok+hand.length+ontb.length; const pct=x=>(100*x/tot).toFixed(1).replace('.',',');
+  const groep={}; hand.forEach(([p,e])=>(groep[e]=groep[e]||[]).push(p));
+  return `<div class="card"><h2>Afwijkingen — werkelijke toekenningen tegenover de rules (peildatum ${fmt(S.peil)})</h2>
+   <div class="small muted">Bron werkelijk: <b>ad-groepen-appelgaard.csv</b> (verzonnen). Methode: eigen evaluatie van de rules.</div>
+   ${[['In orde',ok,'#1f8a4c'],['Handmatig (niet uit een rule)',hand.length,'#d97706'],['Ontbreekt (rule zegt ja)',ontb.length,'#c0392b']].map(([l,n,c])=>`<div style="margin:8px 0"><div class="small">${l}: <b>${n}</b> (${pct(n)}%)</div><span class="bar" style="width:${Math.max(2,600*n/tot)}px;background:${c}"></span></div>`).join('')}</div>
+  <div class="row"><div class="card"><h2>Handmatig, per recht</h2><table><tr><th>Recht</th><th>Leden</th><th>Kandidaat voor een rule?</th></tr>
+   ${Object.entries(groep).map(([e,ps])=>{const cnt={};ps.forEach(p=>{const k=p.contracts[0].department;cnt[k]=(cnt[k]||0)+1;});const [d,n]=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];const sh=n/ps.length;
+     return `<tr><td>${entChip(e)}</td><td>${ps.length}</td><td>${sh>=.8&&ps.length>1?`⭐ ja — ${Math.round(sh*100)}% afdeling ${esc(DEPT[d])}`:'<span class="muted">nee, wisselend</span>'}</td></tr>`}).join('')}</table>
+   <div class="small muted" style="margin-top:6px">Tip: de Financiën-rechten zijn handmatig toegekend omdat de rule een tikfout bevat (zie Verkennen → Meldingen).</div></div>
+   <div class="card"><h2>Ontbreekt</h2><table><tr><th>Persoon</th><th>Recht</th></tr>${ontb.map(([p,e])=>`<tr><td>${esc(pname(p))}</td><td>${entChip(e)}</td></tr>`).join('')}</table>
+   <div class="tools" style="margin-top:10px"><button class="b">→ Naar Toegangscheck (idee 11)</button><button class="b">Exporteer CSV</button></div></div></div>`;
+}
+
+function vTestset(){
+  const cover=PERSONS.map(p=>new Set(RULES.filter(r=>evalRule(r,p,S.peil).res==='ja').map(r=>r.naam)));
+  const todo=new Set(RULES.map(r=>r.naam).filter(n=>cover.some(c=>c.has(n)))); const niet=RULES.filter(r=>!todo.has(r.naam)); const pick=[];
+  while(todo.size){let bi=-1,bn=0;cover.forEach((c,i)=>{const n=[...c].filter(x=>todo.has(x)).length;if(n>bn){bn=n;bi=i;}});if(bi<0)break;
+    pick.push([PERSONS[bi],[...cover[bi]].filter(x=>todo.has(x))]);cover[bi].forEach(x=>todo.delete(x));}
+  const rand=[PERSONS[2],PERSONS[4],PERSONS[20]];
+  return `<div class="row"><div class="card"><h2>Kleinste testset: ${pick.length} personen raken ${RULES.length-niet.length} van ${RULES.length} rules</h2>
+   <table><tr><th>#</th><th>Testpersoon</th><th>Afdeling / functie</th><th>Raakt (nieuw) de rules</th></tr>${pick.map(([p,rs],i)=>`<tr><td>${i+1}</td><td>${esc(pname(p))}</td><td class="small">${esc(DEPT[p.contracts[0].department])} / ${esc(TITLE[p.contracts[0].title])}</td><td>${rs.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</td></tr>`).join('')}</table>
+   <div class="tools" style="margin-top:10px"><button class="b">Exporteer testscript (CSV)</button><button class="b">Exporteer als Markdown-checklist</button></div></div>
+  <div class="card"><h2>Niet te testen met deze personen</h2>${niet.map(r=>`<div class="melding"><b>${esc(r.naam)}</b><div class="small muted">${r.conds.some(k=>k.op==='onbekend')?'onbekende operator':'geen enkele persoon voldoet (zie Meldingen)'}</div></div>`).join('')}
+   <h2 style="margin-top:16px">Randgevallen (altijd meenemen)</h2>${rand.map((p,i)=>`<div class="melding"><b>${esc(pname(p))}</b><div class="small muted">${['twee dienstverbanden (Zorg Noord + HR)','start in de toekomst (15-01-2027)','contract beëindigd (30-11-2026)'][i]}</div></div>`).join('')}</div></div>`;
+}
+
+function vRapporten(){
+  const sub=['Functiekaart','Licenties','Functiescheiding','HR-datakwaliteit','Autorisatiematrix'];
+  let body='';
+  if(S.rap==='Functiekaart'){ const d=S.fkD||'zorg-noord',t=S.fkT||'planner';
+    const p={contracts:[{department:d,title:t,start:addDays(S.peil,0),end:null}]}; const m=personEnts(p,RULES,S.peil);
+    const ja=Object.keys(m).filter(e=>m[e].status==='ja'), q=Object.keys(m).filter(e=>m[e].status==='?');
+    const vroeg=RULES.filter(r=>r.conds.some(k=>k.op==='dagen'&&k.n>0)&&evalRule(r,p,S.peil).res==='ja');
+    body=`<div class="tools">Afdeling <select id="fkD">${Object.keys(DEPT).filter(x=>x!=='thuiszorg').map(x=>`<option value="${x}" ${x===d?'selected':''}>${DEPT[x]}</option>`).join('')}</select>
+      Functie <select id="fkT">${Object.keys(TITLE).map(x=>`<option value="${x}" ${x===t?'selected':''}>${TITLE[x]}</option>`).join('')}</select><button class="b">🖨 Afdrukken</button></div>
+     <div class="rcard" style="max-width:640px"><div class="t" style="font-size:16px">Functiekaart: ${esc(TITLE[t])} bij ${esc(DEPT[d])}</div>
+      <p>Een nieuwe medewerker in deze functie krijgt automatisch:</p><ul>${ja.map(e=>`<li><b>${esc(nl(e))}</b>${vroeg.some(r=>r.ents.includes(e))?' <span class="muted small">(al 7 dagen vóór de startdatum)</span>':''}</li>`).join('')}</ul>
+      ${q.length?`<p class="unk small">Mogelijk ook: ${q.map(nl).map(esc).join(', ')} (controleer met FB)</p>`:''}
+      <p class="small muted">Andere rechten vraag je aan via Topdesk. Gemaakt uit de business rules van ${fmt(S.peil)}.</p></div>`;}
+  if(S.rap==='Licenties'){ const cnt=(peil)=>{const c={};PERSONS.forEach(p=>setOf(personEnts(p,RULES,peil),'ja').forEach(e=>{if(e.includes('Licentie'))c[e]=(c[e]||0)+1;}));return c;};
+    const nu=cnt(S.peil),later=cnt('2027-02-01'); const prijs={'Entra - Licentie M365 F3':7.5,'Entra - Licentie M365 E3':33.75};
+    body=`<table style="max-width:760px"><tr><th>Licentie</th><th>Prijs p/m (voorbeeld)</th><th>Nu (${fmt(S.peil)})</th><th>Op 01-02-2027</th><th>Kosten per jaar (01-02-2027)</th></tr>
+     ${Object.keys(prijs).map(e=>`<tr><td>${esc(e)}</td><td><input type="number" value="${prijs[e]}" style="width:80px"> €</td><td>${nu[e]||0}</td><td>${later[e]||0}</td><td>€ ${((later[e]||0)*prijs[e]*12).toLocaleString('nl-NL')}</td></tr>`).join('')}</table>
+     <p class="small muted">Combineer met een Wat-als-scenario om het effect van een rulewijziging op de kosten te zien (zie scenario "E3-licentie ook voor alle teamleiders").</p>`;}
+  if(S.rap==='Functiescheiding'){ const paren=[['Topdesk - Rol Inkoopaanvrager','Exact - Rol Contractbeheer'],['AFAS - Rol HR-medewerker','AD - grp-fin-rw'],['Exact - Rol Controller','Exact - Rol Contractbeheer']];
+    body=`<div class="small muted" style="margin-bottom:8px">Combinaties die niet samen mogen (zelf in te stellen). Uitkomst op peildatum ${fmt(S.peil)}.</div><table><tr><th>Combinatie</th><th>Zeker</th><th>Mogelijk (?)</th><th>Personen</th></tr>
+     ${paren.map(([a,b])=>{let z=[],mo=[];PERSONS.forEach(p=>{const m=personEnts(p,RULES,S.peil);const sa=m[a]?.status,sb=m[b]?.status;
+       if(sa==='ja'&&sb==='ja')z.push(p);else if((sa==='ja'||sa==='?')&&(sb==='ja'||sb==='?'))mo.push(p);});
+       return `<tr><td>${entChip(a)} + ${entChip(b)}</td><td class="${z.length?'min':''}">${z.length}</td><td class="${mo.length?'unk':''}">${mo.length}</td><td class="small">${[...z,...mo].map(pname).map(esc).join(', ')||'<span class="muted">geen</span>'}</td></tr>`}).join('')}</table>
+     <p class="small muted">"Mogelijk" ontstaat door de rule <b>Contractbeheer</b> met een onbekende operator: na de voorbeeld-CSV wordt die beoordeelbaar.</p>`;}
+  if(S.rap==='HR-datakwaliteit'){ const ms=meldingen(RULES).filter(m=>/HR|bestaat niet/.test(m[1]));
+    const zonder=PERSONS.filter(p=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');return s.size&&[...s].every(e=>RULES.find(r=>r.naam==='Basis medewerker').ents.includes(e)||e.includes('noorderlicht'));});
+    body=`${ms.map(m=>`<div class="melding"><span class="badge ${m[0]}">${m[1]}</span><div class="small">${m[2]}</div></div>`).join('')}
+     <h3>Medewerkers met alleen basisrechten (${zonder.length})</h3><div class="small">${zonder.map(p=>`${esc(pname(p))} <span class="muted">(${esc(DEPT[p.contracts[0].department])} / ${esc(TITLE[p.contracts[0].title])})</span>`).join('<br>')}</div>`;}
+  if(S.rap==='Autorisatiematrix'){ body=`<div class="rcard" style="max-width:760px"><div class="t" style="font-size:16px">Autorisatiematrix Zorggroep Appelgaard</div>
+     <div class="small muted">Gemaakt op ${fmt(S.peil)} uit export-appelgaard-2026-12-09.csv · controlecode 7F3A…E21 · Rule Studio mockup v0.1</div>
+     <ol class="small"><li>Samenvatting: ${RULES.length} rules, ${new Set(RULES.flatMap(r=>r.ents)).size} rechten, ${new Set(RULES.flatMap(r=>r.ents.map(e=>e.split(' - ')[0]))).size} systemen</li><li>Matrix rechten × afdeling (zie tabblad Matrix)</li><li>Alle rules in gewone taal</li><li>Meldingen en uitzonderingen</li><li>Ondertekening: functioneel beheerder / proceseigenaar</li></ol>
+     <button class="b p">🖨 Maak PDF</button></div>`;}
+  return `<div class="card"><div class="tools">${sub.map(s=>`<button class="b ${s===S.rap?'p':''}" data-rap="${s}">${s}</button>`).join('')}</div>${body}</div>`;
+}
+
+/* ====================== RENDER ====================== */
+function render(){
+  document.getElementById('nRules').textContent=RULES.length+' rules';
+  document.getElementById('nPers').textContent=PERSONS.length+' personen';
+  const W=werkelijk(); let ok=0,tot=0; PERSONS.forEach(p=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');const w=W[p.id];const u=new Set([...s,...w]);tot+=u.size;u.forEach(e=>{if(s.has(e)&&w.has(e))ok++;});});
+  const k=document.getElementById('kalib'); const pc=100*ok/tot; k.textContent=`Overeenkomst met werkelijkheid: ${pc.toFixed(1).replace('.',',')}%`; k.className='badge '+(pc>97?'b-ok':'b-warn');
+  renderTabs(); const v={Verkennen:vVerkennen,Matrix:vMatrix,'Wat-als':vWatAls,Vergelijken:vVergelijken,Afwijkingen:vAfwijkingen,Testset:vTestset,Rapporten:vRapporten}[S.tab];
+  document.getElementById('main').innerHTML=v();
+  const q=document.getElementById('q'); if(q){q.oninput=e=>{S.q=e.target.value;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);};}
+  const sc=document.getElementById('scen'); if(sc)sc.onchange=e=>{S.scen=+e.target.value;S.selPerson=null;render();};
+  const fd=document.getElementById('fkD'); if(fd)fd.onchange=e=>{S.fkD=e.target.value;render();};
+  const ft=document.getElementById('fkT'); if(ft)ft.onchange=e=>{S.fkT=e.target.value;render();};
+}
+document.getElementById('main').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-p]'); if(tr){S.selPerson=tr.dataset.p;render();return;}
+  const v=e.target.closest('[data-v]'); if(v){S.verkView=v.dataset.v;render();return;}
+  const r=e.target.closest('[data-rap]'); if(r){S.rap=r.dataset.rap;render();}
+});
+render();
+</script>
+</body>
+</html>

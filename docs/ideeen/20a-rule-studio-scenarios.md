@@ -237,6 +237,20 @@ Een scenario is een klein JSON-bestand: naam, peildatum, persoonswijzigingen (se
 - *In de tool:* bij elke voorwaarde staat uit welk HR-veld de waarde komt: "`department` ← AFAS: *Afdeling.Omschrijving*".
 - *Waarde:* HR weet precies welk veld in het eigen systeem een recht bepaalt, en kan de oorzaak van F3 daar oplossen.
 
+### Groep G – Diagrammen (tab "Diagrammen" in de mockup)
+Tekeningen in de browser met SVG: ingebouwd, geen extra software, alles lokaal.
+
+**G1. Persoon door de rules**
+- *In de tool:* drie kolommen: contract(en) → business rules → rechten. Een groene lijn betekent dat de rule klopt, oranje gestreept betekent niet te beoordelen. Rechten die via meer dan één rule binnenkomen krijgen een oranje rand en een melding: "Dubbel: ICT-beheertools (ICT beheer + ICT systeembeheer)". Beweeg je over een lijn, dan zie je de voorwaarden. Een vinkje toont ook de rules die niet van toepassing zijn.
+- *Waarde:* je ziet gestapelde en dubbele rechten in één oogopslag. Dubbel is een concreet risico: wie één rule opruimt, denkt dat het recht weg is, maar de persoon houdt het via de andere rule. Iemand met twee contracten laat zien welk contract welk recht oplevert.
+- *Uitbreiding:* een melding op organisatieniveau: "deze 12 rechten worden bij 340 personen dubbel toegekend", met de rule-paren erbij (komt in Rapporten).
+
+**G2. Mapping: van HR-veld tot recht** (heeft de personmapping-JSON nodig)
+- *In de tool:* vier kolommen: HR-veld → HelloID-veld → business rules → doelsysteem. Beweeg je over een blok, dan licht het hele pad op, vooruit en achteruit. HR-velden die geen enkele rule gebruikt zijn gestippeld; rules zonder voorwaarden en velden die wel in rules staan maar niet in de mapping krijgen een rode rand. Hoe dikker de lijn, hoe meer rechten.
+- *Waarde:* HR ziet welk veld in het eigen systeem wat bepaalt ("als wij Afdelingscode aanpassen, raakt dat 12 rules"). De ontwerper vindt dode velden en gaten in de mapping.
+
+**Schaal:** bij honderden rules wordt een volledige tekening onleesbaar. Daarom moet de tool kunnen filteren: op doelsysteem, op categorie, op HR-veld, en standaard alleen tonen wat van toepassing is. Exporteren gaat als SVG of PNG voor in een rapport.
+
 ---
 
 ## 4. Meer doeleinden (naast de scenario's)

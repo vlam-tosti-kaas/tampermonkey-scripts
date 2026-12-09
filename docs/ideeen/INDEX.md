@@ -132,6 +132,8 @@ Nieuwe ideeën na de tweede ronde. ⭐ = aanbevolen om als eerste uit te werken.
 ## Update 9 december
 De gebruiker koos de business-rules-tooling als speerpunt. **Plan 20 (Rule Studio)** is nu het belangrijkste plan. Fase 1 (lezer + Verkennen) vervangt plan 01 als eerste bouwproject, na de kleine veiligheidsstappen 06 en 15.
 
+**Diagrammen (9 december):** de mockup heeft een tab Diagrammen met "Persoon door de rules" (gestapelde en dubbel toegekende rechten) en "Mapping: van HR-veld tot recht". Uitgewerkt in [20a, groep G](20a-rule-studio-scenarios.md). Dit hoort in fase 2 van plan 20.
+
 ## Focus van de gebruiker (9 december)
 Voorkeur: **20 Rule Studio**, **03 Connector-plaat**, **07 HelloID-lint** en **15 Klantcockpit**.
 

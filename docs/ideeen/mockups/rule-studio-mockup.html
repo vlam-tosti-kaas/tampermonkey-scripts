@@ -56,6 +56,18 @@
   .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px} @media(max-width:900px){.grid2{grid-template-columns:1fr}}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
   .hide{display:none}
+  .dg{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fcfdfe}
+  .dg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1d2330}
+  .dg .sub{fill:#667085;font-size:11px}
+  .dg .ct{font-weight:700;fill:#667085;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .dg .nd rect{fill:#fff;stroke:#cfd5de;stroke-width:1.2;rx:6}
+  .dg .nd.ok rect{fill:#eef8f1;stroke:#1f8a4c}.dg .nd.q rect{fill:#fdf6e6;stroke:#b7791f}
+  .dg .nd.no rect{fill:#f4f5f7;stroke:#d5d9e0}.dg .nd.no text{fill:#98a1b0}
+  .dg .nd.dbl rect{fill:#fff3e6;stroke:#d97706;stroke-width:2}.dg .nd.bad rect{stroke:#c0392b;stroke-width:2}
+  .dg .nd.unused rect{stroke-dasharray:4 3}.dg .nd.unused text{fill:#98a1b0}
+  .dg path{fill:none;stroke:#b9c4dc;stroke-width:2;opacity:.85}
+  .dg path.ok{stroke:#1f8a4c}.dg path.q{stroke:#b7791f;stroke-dasharray:6 4}.dg path.no{stroke:#e3e6eb}
+  .dg .dim{opacity:.12}.dg .nd{cursor:pointer}
   .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px} @media(max-width:900px){.slots{grid-template-columns:1fr}}
   .slot{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
   .slot .s{font-size:12px;margin-top:6px}
@@ -244,7 +256,7 @@ function runScenario(sc){
 }
 
 /* ====================== TABBLADEN ====================== */
-const TABS=['Gegevens','Verkennen','Matrix','Wat-als','Vergelijken','Afwijkingen','Testset','Rapporten'];
+const TABS=['Gegevens','Verkennen','Matrix','Diagrammen','Wat-als','Vergelijken','Afwijkingen','Testset','Rapporten'];
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${t===S.tab?'on':''}" data-tab="${t}">${t}</button>`).join('');}
 document.getElementById('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){S.tab=t;S.selPerson=null;render();}};
 document.getElementById('peil').onchange=e=>{S.peil=e.target.value||'2026-12-09';render();};
@@ -319,6 +331,81 @@ async function leesBestanden(list){
 async function openMap(){ try{ const dir=await window.showDirectoryPicker(); const list=[];
   for await (const h of dir.values()) if(h.kind==='file'&&/\.(csv|json|txt)$/i.test(h.name)) list.push(await h.getFile());
   leesBestanden(list);}catch(e){} }
+/* ====================== DIAGRAMMEN ====================== */
+const MAPPING=[ /* verzonnen personmapping: HR-veld (AFAS) -> HelloID-veld */
+ {hr:'Medewerker.Roepnaam',hid:'Name.NickName'},{hr:'Medewerker.Achternaam',hid:'Name.FamilyName'},
+ {hr:'Organisatie.Afdelingscode',hid:'department'},{hr:'Functie.Code',hid:'title'},
+ {hr:'Dienstverband.Begindatum',hid:'contract.start'},{hr:'Dienstverband.Einddatum',hid:'contract.end'},
+ {hr:'Kostenplaats.Code',hid:'costCenter'},{hr:'Medewerker.Email',hid:'Contact.Business.Email'}];
+const condVelden=k=>k.op==='dagen'?['contract.start','contract.end']:[k.veld];
+function svgKolommen(cols,edges){
+  const W=230,G=110,H=36,R=46,top=34; const max=Math.max(...cols.map(c=>c.nodes.length));
+  const pos={}; let out='';
+  cols.forEach((c,ci)=>{const x=20+ci*(W+G); const off=top+(max-c.nodes.length)*R/2;
+    out+=`<text class="ct" x="${x}" y="18">${esc(c.title)}</text>`;
+    c.nodes.forEach((n,i)=>{pos[n.id]={x,y:off+i*R};});});
+  let paths=''; for(const e of edges){const a=pos[e.from],b=pos[e.to]; if(!a||!b)continue;
+    const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2,mx=(x1+x2)/2;
+    paths+=`<path class="${e.cls||''}" data-f="${esc(e.from)}" data-t="${esc(e.to)}" style="stroke-width:${e.w||2}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"><title>${esc(e.title||'')}</title></path>`;}
+  let nodes=''; cols.forEach(c=>c.nodes.forEach(n=>{const p=pos[n.id];
+    nodes+=`<g class="nd ${n.cls||''}" data-id="${esc(n.id)}" transform="translate(${p.x},${p.y})"><rect width="${W}" height="${H}" rx="6"></rect>
+     <text x="10" y="${n.sub?15:22}">${esc(n.label.length>34?n.label.slice(0,33)+'…':n.label)}</text>${n.sub?`<text class="sub" x="10" y="29">${esc(n.sub)}</text>`:''}<title>${esc(n.tip||n.label)}</title></g>`;}));
+  const w=20+cols.length*(W+G)-G+20, h=top+max*R+10;
+  return `<div class="dg"><svg width="${w}" height="${h}" id="dgsvg">${paths}${nodes}</svg></div>`;
+}
+function dgHover(){ const svg=document.getElementById('dgsvg'); if(!svg)return;
+  const paths=[...svg.querySelectorAll('path')], nodes=[...svg.querySelectorAll('.nd')];
+  const buurt=(id)=>{const set=new Set([id]);let ch=true;
+    const fw=new Set([id]),bw=new Set([id]); /* vooruit en achteruit, zodat het hele pad oplicht */
+    while(ch){ch=false;for(const p of paths){if(fw.has(p.dataset.f)&&!fw.has(p.dataset.t)){fw.add(p.dataset.t);ch=true;} if(bw.has(p.dataset.t)&&!bw.has(p.dataset.f)){bw.add(p.dataset.f);ch=true;}}}
+    fw.forEach(x=>set.add(x));bw.forEach(x=>set.add(x));return set;};
+  nodes.forEach(n=>{n.onmouseenter=()=>{const s=buurt(n.dataset.id);
+      nodes.forEach(m=>m.classList.toggle('dim',!s.has(m.dataset.id)));paths.forEach(p=>p.classList.toggle('dim',!(s.has(p.dataset.f)&&s.has(p.dataset.t))));};
+    n.onmouseleave=()=>{nodes.forEach(m=>m.classList.remove('dim'));paths.forEach(p=>p.classList.remove('dim'));};});
+}
+function vDiagram(){
+  const dv=S.dview||'persoon';
+  const knop=(k,t)=>`<button class="b ${dv===k?'p':''}" data-dv="${k}">${t}</button>`;
+  let body='';
+  if(dv==='persoon'){
+    const pi=S.dPerson??22, p=PERSONS[pi];
+    const evs=RULES.map(r=>({r,per:p.contracts.map(c=>evalRuleContract(r,c,S.peil))}));
+    const best=e=>e.per.reduce((a,x)=>rank(x.res)>rank(a)?x.res:a,'nee');
+    const toon=evs.filter(e=>S.dAlle||best(e)!=='nee'); const verborgen=evs.length-toon.length;
+    const cn=p.contracts.map((c,i)=>({id:'c'+i,label:`${DEPT[c.department]||c.department} / ${TITLE[c.title]||c.title}`,sub:`contract vanaf ${fmt(c.start)}${c.end?' t/m '+fmt(c.end):''}`,cls:''}));
+    const rn=toon.map((e,i)=>({id:'r'+i,label:e.r.naam,sub:best(e)==='ja'?'✔ voldoet':best(e)==='?'?'? niet te beoordelen':'✘ voldoet niet',cls:best(e)==='ja'?'ok':best(e)==='?'?'q':'no',tip:e.r.ruwCond||'(geen voorwaarden)'}));
+    if(verborgen) rn.push({id:'rx',label:`${verborgen} rules niet van toepassing`,sub:'klik "toon alle rules"',cls:'no'});
+    const viaEnt={}; toon.forEach((e,i)=>{if(best(e)==='nee')return; e.r.ents.forEach(ent=>(viaEnt[ent]=viaEnt[ent]||[]).push({i,res:best(e)}));});
+    const en=Object.keys(viaEnt).sort().map(ent=>{const ja=viaEnt[ent].filter(x=>x.res==='ja').length;
+      return {id:'e:'+ent,label:nl(ent),sub:ent+(ja>1?` · ${ja}× toegekend`:''),cls:ja>1?'dbl':ja?'ok':'q'};});
+    const edges=[]; toon.forEach((e,i)=>e.per.forEach((x,ci)=>{ if(x.res!=='nee'||S.dAlle) edges.push({from:'c'+ci,to:'r'+i,cls:x.res==='ja'?'ok':x.res==='?'?'q':'no',title:x.det.map(d=>(d.ok?'✔ ':d.ok===null?'? ':'✘ ')+d.label).join('\n')});}));
+    toon.forEach((e,i)=>{const b=best(e); if(b!=='nee') e.r.ents.forEach(ent=>edges.push({from:'r'+i,to:'e:'+ent,cls:b==='ja'?'ok':'q'}));});
+    const dubbel=en.filter(n=>n.cls==='dbl'); const nJa=en.filter(n=>n.cls!=='q').length; const nR=rn.filter(n=>n.cls==='ok').length;
+    body=`<div class="tools">Persoon <select id="dPers">${PERSONS.map((x,i)=>`<option value="${i}" ${i===pi?'selected':''}>${esc(pname(x))} — ${esc(DEPT[x.contracts[0].department])} / ${esc(TITLE[x.contracts[0].title])}${x.contracts.length>1?' (2 contracten)':''}</option>`).join('')}</select>
+      <label class="small"><input type="checkbox" id="dAlle" ${S.dAlle?'checked':''}> toon alle rules</label></div>
+     <div class="kpis"><div class="kpi"><div class="n">${nJa}</div><div class="l">rechten</div></div><div class="kpi"><div class="n">${nR}</div><div class="l">rules van toepassing</div></div>
+      <div class="kpi"><div class="n" style="color:#d97706">${dubbel.length}</div><div class="l">rechten dubbel toegekend</div></div><div class="kpi"><div class="n">${p.contracts.length}</div><div class="l">contracten</div></div></div>
+     ${dubbel.length?`<div class="warnbar">⚠ Dubbel: ${dubbel.map(d=>`<b>${esc(d.label)}</b> (${esc(viaEnt[d.id.slice(2)].filter(x=>x.res==='ja').map(x=>toon[x.i].r.naam).join(' + '))})`).join('; ')}. Haal je één van deze rules weg, dan houdt deze persoon het recht via de andere.</div>`:''}
+     ${svgKolommen([{title:'Persoon: '+pname(p),nodes:cn},{title:'Business rules',nodes:rn},{title:'Rechten',nodes:en}],edges)}
+     <div class="small muted" style="margin-top:6px">Groen = voldoet, oranje gestreept = niet te beoordelen, oranje rand = dubbel toegekend. Beweeg over een blok om het pad te volgen; beweeg over een lijn voor de voorwaarden.</div>`;
+  } else {
+    const hidVelden=[...new Set(MAPPING.map(m=>m.hid))];
+    const gebruikt=new Set(RULES.flatMap(r=>r.conds.flatMap(condVelden)));
+    const condOnbekend=[...gebruikt].filter(v=>!hidVelden.includes(v));
+    const sys=[...new Set(RULES.flatMap(r=>r.ents.map(e=>e.split(' - ')[0])))];
+    const c1=MAPPING.map(m=>({id:'hr:'+m.hr,label:m.hr,sub:'AFAS (verzonnen)',cls:gebruikt.has(m.hid)?'':'unused'}));
+    const c2=hidVelden.concat(condOnbekend).map(v=>({id:'h:'+v,label:v,sub:gebruikt.has(v)?`in ${RULES.filter(r=>r.conds.some(k=>condVelden(k).includes(v))).length} rules`:'niet gebruikt in rules',cls:condOnbekend.includes(v)?'bad':gebruikt.has(v)?'':'unused'}));
+    const c3=RULES.map((r,i)=>({id:'r'+i,label:r.naam,sub:r.conds.length?r.categorie:'geen voorwaarden!',cls:r.conds.length?(r.conds.some(k=>k.op==='onbekend')?'q':''):'bad',tip:r.ruwCond}));
+    const c4=sys.map(x=>({id:'s:'+x,label:x,sub:`${RULES.flatMap(r=>r.ents).filter(e=>e.startsWith(x+' - ')).length} toekenningen in rules`}));
+    const edges=[...MAPPING.map(m=>({from:'hr:'+m.hr,to:'h:'+m.hid,cls:gebruikt.has(m.hid)?'ok':''})),
+      ...RULES.flatMap((r,i)=>[...new Set(r.conds.flatMap(condVelden))].map(v=>({from:'h:'+v,to:'r'+i,cls:r.conds.some(k=>k.op==='onbekend'&&k.veld===v)?'q':'ok'}))),
+      ...RULES.flatMap((r,i)=>sys.filter(x=>r.ents.some(e=>e.startsWith(x+' - '))).map(x=>({from:'r'+i,to:'s:'+x,w:1+r.ents.filter(e=>e.startsWith(x+' - ')).length})))];
+    body=`<div class="small" style="margin-bottom:8px">Van HR-veld tot doelsysteem: welk veld in het HR-systeem bepaalt via welke rules welke rechten? Beweeg over een blok om het hele pad te zien.</div>
+     ${svgKolommen([{title:'HR-systeem',nodes:c1},{title:'HelloID-veld',nodes:c2},{title:'Business rules',nodes:c3},{title:'Doelsysteem',nodes:c4}],edges)}
+     <div class="small muted" style="margin-top:6px">Gestippeld = HR-veld dat geen enkele rule gebruikt. Rode rand = rule zonder voorwaarden, of een veld dat in rules staat maar niet in de mapping. In deze mockup is de personmapping verzonnen.</div>`;
+  }
+  return `<div class="card"><div class="tools">${knop('persoon','Persoon door de rules')}${knop('mapping','Mapping: van HR-veld tot recht')}</div>${body}</div>`;
+}
 function vVerkennen(){
   const q=S.q.toLowerCase(); const rs=RULES.filter(r=>!q||(r.naam+r.ruwCond+r.ents.join()).toLowerCase().includes(q));
   const ms=meldingen(RULES);
@@ -482,9 +569,12 @@ function render(){
   document.getElementById('nPers').textContent=PERSONS.length+' personen';
   const W=werkelijk(); let ok=0,tot=0; PERSONS.forEach(p=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');const w=W[p.id];const u=new Set([...s,...w]);tot+=u.size;u.forEach(e=>{if(s.has(e)&&w.has(e))ok++;});});
   const k=document.getElementById('kalib'); const pc=100*ok/tot; if(S.bron==='eigen'){k.textContent='Niet gekalibreerd: uitkomsten zijn een benadering';k.className='badge b-warn';} else { k.textContent=`Overeenkomst met werkelijkheid: ${pc.toFixed(1).replace('.',',')}%`; k.className='badge '+(pc>97?'b-ok':'b-warn');}
-  renderTabs(); const v={Gegevens:vGegevens,Verkennen:vVerkennen,Matrix:vMatrix,'Wat-als':vWatAls,Vergelijken:vVergelijken,Afwijkingen:vAfwijkingen,Testset:vTestset,Rapporten:vRapporten}[S.tab];
+  renderTabs(); const v={Gegevens:vGegevens,Verkennen:vVerkennen,Diagrammen:vDiagram,Matrix:vMatrix,'Wat-als':vWatAls,Vergelijken:vVergelijken,Afwijkingen:vAfwijkingen,Testset:vTestset,Rapporten:vRapporten}[S.tab];
   document.getElementById('main').innerHTML=v();
   const q=document.getElementById('q'); if(q){q.oninput=e=>{S.q=e.target.value;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);};}
+  const dp=document.getElementById('dPers'); if(dp)dp.onchange=e=>{S.dPerson=+e.target.value;render();};
+  const da=document.getElementById('dAlle'); if(da)da.onchange=e=>{S.dAlle=e.target.checked;render();};
+  dgHover();
   const fi=document.getElementById('fileIn'); if(fi)fi.onchange=e=>leesBestanden([...e.target.files]);
   const db=document.getElementById('dirBtn'); if(db)db.onclick=openMap;
   const dm=document.getElementById('demoBtn'); if(dm)dm.onclick=()=>{RULES=parseRules(RULES_CSV);RULES2=parseRules(RULES_CSV_V2);S.bron='voorbeeld';S.files=[];document.getElementById('fRules').textContent='export-appelgaard-2026-12-09.csv';S.tab='Wat-als';render();};
@@ -496,6 +586,7 @@ function render(){
 document.getElementById('main').addEventListener('click',e=>{
   const tr=e.target.closest('tr[data-p]'); if(tr){S.selPerson=tr.dataset.p;render();return;}
   const v=e.target.closest('[data-v]'); if(v){S.verkView=v.dataset.v;render();return;}
+  const dv=e.target.closest('[data-dv]'); if(dv){S.dview=dv.dataset.dv;render();return;}
   const r=e.target.closest('[data-rap]'); if(r){S.rap=r.dataset.rap;render();}
 });
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());

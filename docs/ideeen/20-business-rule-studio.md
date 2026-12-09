@@ -78,7 +78,7 @@ Rule "Logistiek magazijn"
 ## Scenario's
 1. **HR plant een reorganisatie:** FB laadt de rules en een gepseudonimiseerde export (Aanleverkit, 18), maakt het scenario "Inkoop → Logistiek per 1 januari" en stuurt HR de PDF: 37 personen, 4 rechten erbij, 2 eraf, 3 gevallen ter controle.
 2. **Ontwerper wil een rule aanscherpen:** hij past de conditie aan in de tool, ziet dat 14 mensen het recht verliezen, van wie 9 het volgens de Afwijkingen al handmatig hebben, en neemt dat mee in het advies.
-3. **Verteller in de workshop:** de matrix op het scherm, een manager vraagt "en als iemand van mijn team ook planner wordt?", en het antwoord staat er binnen een minuut.
+3. **Verteller in de workshop:** de matrix op het scherm, een manager vraagt "en als iemand van mijn team ook planner wordt?", en het antwoord staat er binnen een minuut. Wil ze weten waarom iemand een recht twee keer krijgt, dan toont het diagram "Persoon door de rules" beide rules als lijnen naar hetzelfde recht (20a, groep G).
 4. **Bouwer vóór livegang:** de Testset kiest 23 testpersonen die alle 148 rules raken; het acceptatiescript komt daaruit.
 
 ## Techniek

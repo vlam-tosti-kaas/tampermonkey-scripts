@@ -22,7 +22,8 @@ Een rules-export alleen (zonder personen) is al genoeg voor Verkennen, Matrix, V
 | Bestand | Verplicht | Inhoud | Bron |
 | --- | --- | --- | --- |
 | Rules-export | ja | Naam, Categorie, Conditions, Entitlements | HelloID |
-| Personen / dienstverbanden | voor simulatie | Personeelsnummer, velden die in condities voorkomen, begin- en einddatum per contract | HR-export (AFAS, Visma …), gepseudonimiseerd of echt |
+| Personen / dienstverbanden | voor simulatie | Personeelsnummer, velden die in condities voorkomen, begin- en einddatum per contract | **Data-vault-export van HelloID (JSON)**, zodat de velden al dezelfde namen hebben als in de condities; anders een HR-export. Gepseudonimiseerd of echt |
+| Personmapping | nee, wel waardevol | Welk HR-veld naar welk HelloID-veld gaat | **Personmapping-export van HelloID (JSON)**; gebruikt voor F4 en om de veldkoppeling automatisch te doen |
 | Werkelijke rechten | voor Afwijkingen en kalibratie | Persoon, recht | HelloID-export van toekenningen (**bestaan nog navragen**) of AD/Entra-groepsexport |
 | Tweede rules-export | voor Vergelijken | als de eerste | HelloID, ander moment of andere omgeving |
 | Instellingen | nee | Veldkoppeling, vertaallijst, SoD-paren, licentieprijzen, scenario's | Eerder opgeslagen JSON |
@@ -184,6 +185,36 @@ Een scenario is een klein JSON-bestand: naam, peildatum, persoonswijzigingen (se
 - *Wie:* FB.
 - *In de tool:* dezelfde testset opnieuw doorrekenen met de nieuwe rules; alleen de verschillen tonen.
 - *Waarde:* je ziet direct of een wijziging iets onbedoelds raakt.
+
+### Groep F – Vanuit de rule (omgekeerd analyseren)
+*Idee van de gebruiker (10 december): niet vanuit de persoon of de HR-wijziging, maar vanuit één rule kijken.*
+
+**F1. Wie vallen er in deze rule?**
+- *Wie:* FB, Ontwerper, Verteller.
+- *In de tool:* klik op een rule → lijst van alle personen die erin vallen op de peildatum, met afdeling, functie, contract en manager.
+- *Trechter:* per voorwaarde hoeveel personen er nog over zijn:
+  ```
+  Alle personen met een contract        1.204
+  └ contract actief (daysbeforecontract=0)   1.087
+    └ department = oneOf(hr, it)               96
+      └ title = oneOf(…)                       41  ← in de rule
+  ```
+- *Waarde:* direct zien hoe groot een rule is en welke voorwaarde het meest bepaalt. Goed uit te leggen aan een klant.
+
+**F2. Wie vallen er uit (of in) als ik de rule aanpas?**
+- *Wie:* Ontwerper, FB.
+- *In de tool:* de rule-editor naast de personenlijst. Elke wijziging aan een voorwaarde (waarde toevoegen of weghalen, voorwaarde toevoegen, tijdconditie aanpassen) toont direct drie lijsten: **blijven**, **vallen eruit** en **komen erbij**, met de reden per persoon.
+- *Extra:* andere rules die hetzelfde recht geven worden meegenomen. Wie uit deze rule valt maar het recht via een andere rule houdt, staat apart ("valt uit de rule, houdt het recht").
+- *Waarde:* een rulewijziging is vooraf volledig doorgerekend, op persoonsniveau.
+
+**F3. Bijna-in-de-rule (net niet)**
+- *In de tool:* personen die aan **alle voorwaarden op één na** voldoen, gegroepeerd per voorwaarde die faalt.
+- *Uitkomst:* "12 personen voldoen aan alles behalve `department`: hun afdeling is *HR & Facilitair* in plaats van *HR*."
+- *Waarde:* dit is de snelste manier om **datafouten en vergeten waarden** te vinden. Vaak horen deze personen er wél in, en ligt de oorzaak in de HR-data of in een vergeten waarde in de rule.
+
+**F4. Van voorwaarde terug naar het HR-systeem** (met de personmapping)
+- *In de tool:* bij elke voorwaarde staat uit welk HR-veld de waarde komt: "`department` ← AFAS: *Afdeling.Omschrijving*".
+- *Waarde:* HR weet precies welk veld in het eigen systeem een recht bepaalt, en kan de oorzaak van F3 daar oplossen.
 
 ---
 

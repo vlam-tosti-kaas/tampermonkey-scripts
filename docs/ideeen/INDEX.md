@@ -44,7 +44,7 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 | 17 | Plakcontrole | *Eigen voorstel:* tekst en scripts controleren vóór het delen | K | klaar | [17](17-plakcontrole.md) |
 | 18 | Aanleverkit | *Eigen voorstel:* HR levert exports gecontroleerd en gepseudonimiseerd aan | M | klaar | [18](18-veilig-aanleveren-hr.md) |
 | 19 | Afwijkingenscan | *Eigen voorstel:* welke rechten komen niet uit een business rule? | M | klaar | [19](19-afwijkingenscan.md) |
-| **20** | **Rule Studio** | **Alles-in-één business-rules-tooling: verkennen, matrix, wat-als, vergelijken, afwijkingen, testset. Overkoepelt 01, 02 en 19** | **G** | **klaar** | [20](20-business-rule-studio.md) |
+| **20** | **Rule Studio** | **Alles-in-één business-rules-tooling: verkennen, matrix, wat-als, vergelijken, afwijkingen, testset. Overkoepelt 01, 02 en 19** | **G** | **klaar** | [20](20-business-rule-studio.md) · [20a scenario's](20a-rule-studio-scenarios.md) · [mockup](mockups/rule-studio-mockup.html) |
 
 ## Welke tool voor welke rol
 ● = belangrijkste doelgroep, ○ = profiteert ook

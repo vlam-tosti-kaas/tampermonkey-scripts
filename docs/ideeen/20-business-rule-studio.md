@@ -4,10 +4,13 @@
 
 Dit plan bundelt 01 (Rules-verkenner), 02 (Rechtenmatrix) en 19 (Afwijkingenscan) en de kandidaten Wat-als-simulator, Acceptatietestset en Workshopkit. Die plannen blijven bestaan als beschrijving van hun onderdeel; dit plan bepaalt de samenhang en de volgorde.
 
+> **Uitgewerkt:** alle scenario's, inzetvormen bij klanten en extra doeleinden staan in [20a – Scenario's en details](20a-rule-studio-scenarios.md). Een mockup met verzonnen data staat in [mockups/rule-studio-mockup.html](mockups/rule-studio-mockup.html).
+
 ## Wat we weten over de export (van de gebruiker, 9 december 2026)
 - CSV met ongeveer de kolommen **Naam, Categorie, Conditions, Entitlements**.
 - Binnen een cel staan meerdere waarden, **gescheiden door komma's**.
 - Een conditie ziet er ongeveer zo uit: `daysbeforecontract=0, department=oneOf(hr,it)`. Dit is de strekking, niet het exacte formaat.
+- Volgens de gebruiker is de CSV goed leesbaar: elke regel is één rule met naam, voorwaarden en entitlements. Een voorbeeld-CSV volgt.
 
 **Gevolgen voor het ontwerp**
 1. **Komma's binnen haakjes** (`oneOf(hr,it)`) zijn geen scheidingstekens. De lezer moet haakjes en aanhalingstekens tellen, niet gewoon op komma's splitsen.
@@ -87,6 +90,9 @@ Rule "Logistiek magazijn"
 | Tabellen | [Tabulator](https://tabulator.info/) (MIT) of eigen eenvoudige tabellen |
 | Grote bestanden | Eerst gewoon in het geheugen; [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) pas als het te traag blijkt |
 | Scenario's bewaren | Als JSON-bestand dat je downloadt en weer opent (geen opslag op een server) |
+
+## Extra doeleinden (kort; details in 20a)
+Autorisatiematrix als oplevering voor audits, licentieprognose, functiescheiding (SoD), HR-datakwaliteit, rules opschonen, migratie en ontwerp met een gewenste matrix, offerte en scoping, training, en een benchmark tussen klanten (alleen de opbouw).
 
 ## Bestaande alternatieven
 De HelloID-interface toont rules per stuk; een functie om rules te simuleren of door te rekenen heb ik **niet gevonden**, maar ik heb het niet kunnen controleren (de documentatie was onbereikbaar). Controleer ook de "rule mining"-bèta ([changelog](https://helloid.canny.io/changelog/beta-rule-mining)) en de previewmodus van HelloID, die per persoon laat zien wat er zou gebeuren. Excel met formules kan een paar rules nabootsen, maar is onhoudbaar. Grote IGA-pakketten hebben role mining en simulatie, maar niet voor HelloID-rules.

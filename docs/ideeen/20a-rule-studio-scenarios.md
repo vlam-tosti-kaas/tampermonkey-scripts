@@ -18,6 +18,27 @@ Een rules-export alleen (zonder personen) is al genoeg voor Verkennen, Matrix, V
 
 ## 2. Werking in detail
 
+### 2.0 Gegevens laden (zo ziet het eruit)
+**Werkwijze voor de klant**
+1. De klant exporteert zelf uit HelloID: de business rules (CSV), de data vault (JSON) en eventueel de personmapping (JSON). Liefst kort na elkaar, zodat rules en personen bij elkaar passen.
+2. De bestanden komen in een eigen map, bijvoorbeeld `Rule Studio\exports\2026-12-10\`. Het tool-bestand mag ergens anders staan.
+3. De klant opent `rule-studio.html` (dubbelklikken) en kiest het tabblad **Gegevens**:
+   - **Slepen** of **📂 Open bestanden** (alle browsers), meerdere bestanden tegelijk; of
+   - **🗂 Open map** (Edge en Chrome): de hele exportmap in één keer.
+4. De tool herkent elk bestand **aan de inhoud**, niet aan de naam, en toont per soort een vakje met ✔, het aantal rules of personen, en de datum van het bestand. Een onbekend bestand geeft een duidelijke foutmelding. Als de bestanden meer dan een dag na elkaar gemaakt zijn, volgt een waarschuwing.
+
+**Waarom niet "zet de bestanden naast de tool"?** Een lokaal geopend HTML-bestand mag van de browser om veiligheidsredenen niet zelf bestanden uit zijn map lezen. Dat kan alleen met een lokale webserver, en die willen we juist niet. Voor de klant is de knop ook beter te begrijpen: je ziet precies welke bestanden je de tool geeft.
+
+**Hoe de klant ziet dat alles lokaal blijft** (staat ook zichtbaar op het tabblad Gegevens)
+- De bestanden worden alleen in het geheugen van het browsertabblad gelezen; sluit je het tabblad, dan is alles weg. Niets wordt opgeslagen, tenzij de gebruiker zelf een scenario- of instellingenbestand downloadt.
+- De pagina verbiedt zichzelf elke netwerkverbinding (Content-Security-Policy `connect-src 'none'`). Dat dwingt de browser af, niet de tool.
+- Zelf te controleren: wifi uit en de tool werkt gewoon; of F12 → tabblad Netwerk blijft leeg.
+- Eén bestand met open broncode, met versie en controlecode (SHA-256) onderaan. De security officer kan die vergelijken met de gepubliceerde versie.
+
+**Optioneel, later:** in Edge en Chrome de laatst gekozen exportmap onthouden (de browser vraagt per sessie toestemming), met een knop **"Opnieuw laden"** na een nieuwe export.
+
+In de [mockup](mockups/rule-studio-mockup.html) werkt het tabblad Gegevens al echt voor de **rules-CSV** (komma of puntkomma, kolommen op naam herkend, met of zonder BOM). Data vault en personmapping worden herkend, maar nog niet ingelezen tot het formaat bekend is.
+
 ### 2.1 Invoer
 | Bestand | Verplicht | Inhoud | Bron |
 | --- | --- | --- | --- |

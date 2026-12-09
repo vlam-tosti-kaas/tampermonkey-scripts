@@ -40,8 +40,8 @@
   .plus{color:var(--plus);font-weight:600}.min{color:var(--min);font-weight:600}.unk{color:var(--unk);font-weight:600}
   .muted{color:var(--muted)} .small{font-size:12px}
   input[type=text],select,input[type=number],input[type=date]{font:inherit;padding:4px 6px;border:1px solid #cfd5de;border-radius:4px;background:#fff}
-  button.b{font:inherit;padding:5px 12px;border:1px solid #cfd5de;border-radius:5px;background:#fff;cursor:pointer}
-  button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .b{font:inherit;padding:5px 12px;border:1px solid #cfd5de;border-radius:5px;background:#fff;cursor:pointer}
+  .b.p{background:var(--acc);color:#fff;border-color:var(--acc)}
   .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
   .melding{padding:6px 0;border-bottom:1px dashed var(--line)}
   .rcard{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:#fff}
@@ -56,13 +56,20 @@
   .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px} @media(max-width:900px){.grid2{grid-template-columns:1fr}}
   footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
   .hide{display:none}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px} @media(max-width:900px){.slots{grid-template-columns:1fr}}
+  .slot{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff}
+  .slot .s{font-size:12px;margin-top:6px}
+  .drop{border:2px dashed #b9c4dc;border-radius:10px;padding:26px;text-align:center;background:#fafbff;margin:14px 0}
+  .drop.over{background:#e8eefc;border-color:var(--acc)}
+  .lokaal{background:#eef8f1;border:1px solid #b9e2c8;border-radius:8px;padding:12px 14px}
+  .warnbar{background:#fff4d6;border:1px solid #f0d58c;border-radius:8px;padding:8px 12px;margin-bottom:12px}
 </style>
 </head>
 <body>
 <div class="mock">MOCKUP – Rule Studio (idee 20). Alle gegevens zijn verzonnen (Zorggroep Appelgaard). Het exportformaat is een aanname; de echte rekenregels volgen na de voorbeeld-CSV.</div>
 <header>
   <h1>Rule Studio</h1>
-  <div class="src">rules: <b>export-appelgaard-2026-12-09.csv</b> (<span id="nRules"></span>) · personen: <b>hr-appelgaard-gepseud.csv</b> (<span id="nPers"></span>)</div>
+  <div class="src">rules: <b id="fRules">export-appelgaard-2026-12-09.csv</b> (<span id="nRules"></span>) · personen: <b id="fPers">datavault-appelgaard.json</b> (<span id="nPers"></span>)</div>
   <span class="sp"></span>
   <label>Peildatum <input type="date" id="peil" value="2026-12-09"></label>
   <span id="kalib" class="badge b-ok"></span>
@@ -116,11 +123,11 @@ const TITLE = {verpleegkundige:'Verpleegkundige',teamleider:'Teamleider',planner
 const FIELD = {department:'afdeling',title:'functie'};
 
 /* ====================== LEZER ====================== */
-function parseCsv(text){
+function parseCsv(text,delim=','){
   const rows=[];let row=[],cur='',q=false;
   for(let i=0;i<text.length;i++){const c=text[i];
     if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
-    else if(c==='"') q=true; else if(c===','){row.push(cur);cur='';}
+    else if(c==='"') q=true; else if(c===delim){row.push(cur);cur='';}
     else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else if(c!=='\r') cur+=c;}
   if(cur!==''||row.length){row.push(cur);rows.push(row);}
   return rows;
@@ -139,6 +146,16 @@ function parseCond(s){
   if(f){ if(f[1].toLowerCase()==='oneof') return {veld,op:'in',waarden:f[2].split(',').map(x=>x.trim()),ruw:s};
          return {veld,op:'onbekend',naam:f[1],waarden:[f[2]],ruw:s}; }
   return {veld,op:'in',waarden:[v],ruw:s};
+}
+/* echte export: scheidingsteken en kolommen herkennen */
+function parseRulesFlexible(text){
+  text=text.replace(/^\uFEFF/,''); const first=text.split(/\r?\n/)[0];
+  const delim=(first.split(';').length>first.split(',').length)?';':',';
+  const rows=parseCsv(text,delim).filter(r=>r.some(x=>x.trim()!=='')); const h=rows[0].map(x=>x.trim().toLowerCase());
+  const col=re=>h.findIndex(x=>re.test(x));
+  const iN=col(/^(naam|name)/), iC=col(/categor/), iV=col(/condition|voorwaard/), iE=col(/entitlement|recht/);
+  if(iV<0||iE<0) throw new Error('Kolommen voor condities en entitlements niet gevonden. Gevonden kolommen: '+rows[0].join(' | '));
+  return {delim,kolommen:rows[0],rules:rows.slice(1).map(r=>({naam:r[iN<0?0:iN]||'(zonder naam)',categorie:iC<0?'':r[iC]||'',conds:splitTop(r[iV]||'').map(parseCond),ents:splitTop(r[iE]||''),ruwCond:r[iV]||''}))};
 }
 function parseRules(csv){
   return parseCsv(csv).slice(1).filter(r=>r.length>=4).map(r=>({naam:r[0],categorie:r[1],conds:splitTop(r[2]).map(parseCond),ents:splitTop(r[3]),ruwCond:r[2]}));
@@ -187,7 +204,7 @@ function clonePersons(ps){return ps.map(p=>({...p,contracts:p.contracts.map(c=>(
 
 /* ====================== STATUS ====================== */
 let RULES=parseRules(RULES_CSV), RULES2=parseRules(RULES_CSV_V2);
-const S={tab:'Wat-als',peil:'2026-12-09',present:false,scen:0,selPerson:null,verkView:'tabel',q:'',rap:'Functiekaart'};
+const S={bron:'voorbeeld',files:[],fouten:[],tab:'Gegevens',peil:'2026-12-09',present:false,scen:0,selPerson:null,verkView:'tabel',q:'',rap:'Functiekaart'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pname=p=>S.present?'Persoon '+(PERSONS.indexOf(p)+1):p.naam;
 const nl=e=>NL[e]||e;
@@ -227,7 +244,7 @@ function runScenario(sc){
 }
 
 /* ====================== TABBLADEN ====================== */
-const TABS=['Verkennen','Matrix','Wat-als','Vergelijken','Afwijkingen','Testset','Rapporten'];
+const TABS=['Gegevens','Verkennen','Matrix','Wat-als','Vergelijken','Afwijkingen','Testset','Rapporten'];
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<button class="${t===S.tab?'on':''}" data-tab="${t}">${t}</button>`).join('');}
 document.getElementById('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t){S.tab=t;S.selPerson=null;render();}};
 document.getElementById('peil').onchange=e=>{S.peil=e.target.value||'2026-12-09';render();};
@@ -239,13 +256,13 @@ function meldingen(rules){
   for(const r of rules){
     if(!r.conds.length) out.push(['b-bad','Rule zonder voorwaarden',`<b>${esc(r.naam)}</b> geldt voor iedereen. Bedoeld?`]);
     for(const k of r.conds){ if(k.op==='onbekend') out.push(['b-warn','Onbekende operator',`<b>${esc(r.naam)}</b>: <code>${esc(k.ruw)}</code> wordt niet beoordeeld (uitkomst "?")`]);
-      if(k.op==='in'&&hrVals[k.veld]) for(const w of k.waarden) if(!hrVals[k.veld].has(w)) out.push(['b-bad','Waarde bestaat niet in HR',`<b>${esc(r.naam)}</b>: ${esc(k.veld)} = "${esc(w)}" komt bij geen enkele medewerker voor (tikfout?)`]); }
+      if(S.bron!=='eigen'&&k.op==='in'&&hrVals[k.veld]) for(const w of k.waarden) if(!hrVals[k.veld].has(w)) out.push(['b-bad','Waarde bestaat niet in HR',`<b>${esc(r.naam)}</b>: ${esc(k.veld)} = "${esc(w)}" komt bij geen enkele medewerker voor (tikfout?)`]); }
     const n=PERSONS.filter(p=>evalRule(r,p,S.peil).res==='ja').length;
     if(n===0&&r.conds.every(k=>k.op!=='onbekend')) out.push(['b-warn','Ongebruikte rule',`<b>${esc(r.naam)}</b> raakt op de peildatum niemand`]);
   }
   const byEnt={}; RULES.forEach(r=>r.ents.forEach(e=>(byEnt[e]=byEnt[e]||[]).push(r.naam)));
   for(const [e,rs] of Object.entries(byEnt)) if(rs.length>1&&!e.includes('Licentie')) out.push(['b-info','Overlap',`${esc(e)} wordt gegeven door ${rs.map(x=>'<b>'+esc(x)+'</b>').join(' en ')}`]);
-  for(const w of hrVals.department) if(!rules.some(r=>r.conds.some(k=>k.veld==='department'&&k.waarden.includes(w)))) out.push(['b-warn','HR-waarde zonder rule',`Afdeling "${esc(DEPT[w]||w)}" komt in HR voor maar in geen enkele afdelingsrule`]);
+  if(S.bron!=='eigen') for(const w of hrVals.department) if(!rules.some(r=>r.conds.some(k=>k.veld==='department'&&k.waarden.includes(w)))) out.push(['b-warn','HR-waarde zonder rule',`Afdeling "${esc(DEPT[w]||w)}" komt in HR voor maar in geen enkele afdelingsrule`]);
   return out;
 }
 function condChips(r){ if(!r.conds.length) return '<span class="muted small">(geen voorwaarden)</span>';
@@ -260,6 +277,48 @@ function ruleSentence(r){
   return `${wie} krijgt ${r.ents.map(e=>'<b>'+esc(nl(e))+'</b>').join(', ')}${wanneer}.`;
 }
 
+const SOORT={rules:'Business rules (CSV)',vault:'Data vault: personen en contracten (JSON)',mapping:'Personmapping (JSON)'};
+function vGegevens(){
+  const f=k=>S.files.find(x=>x.soort===k);
+  const slot=(k,uitleg)=>{const x=f(k);return `<div class="slot"><b>${SOORT[k]}</b><div class="small muted">${uitleg}</div>
+    <div class="s">${x?(`<span class="badge ${x.ok?'b-ok':'b-warn'}">${x.ok?'✔':'●'} ${esc(x.naam)}</span><br><span class="muted">${esc(x.info)} · bestand van ${esc(x.datum)}</span>`)
+      :(S.bron==='voorbeeld'?'<span class="badge b-info">verzonnen voorbeelddata</span>':'<span class="muted">nog niet geladen</span>')}</div></div>`;};
+  const data=S.files.map(x=>x.ms); const spreid=data.length>1?(Math.max(...data)-Math.min(...data))/864e5:0;
+  return `<div class="card"><h2>Gegevens laden</h2>
+   <div class="slots">${slot('rules','Verplicht. Elke regel is een rule: naam, categorie, condities, entitlements.')}
+    ${slot('vault','Voor Wat-als, Afwijkingen en Testset. Persoonsgegevens en contracten.')}
+    ${slot('mapping','Optioneel. Toont uit welk HR-veld een voorwaarde komt.')}</div>
+   ${S.fouten.map(t=>`<div class="warnbar" style="margin-top:12px;background:#f9d9d5;border-color:#e8aaa2">✘ ${esc(t)}</div>`).join('')}
+   ${spreid>1?`<div class="warnbar" style="margin-top:12px">⚠ De bestanden zijn op verschillende momenten gemaakt (${Math.round(spreid)} dagen verschil). Exporteer ze liefst kort na elkaar, anders passen rules en personen mogelijk niet bij elkaar.</div>`:''}
+   <div class="drop" id="drop"><div style="font-size:16px"><b>Sleep de exportbestanden hierheen</b></div><div class="muted small" style="margin:6px 0 12px">of</div>
+    <label class="b p" style="display:inline-block;cursor:pointer">📂 Open bestanden<input type="file" id="fileIn" multiple accept=".csv,.json,.txt" class="hide"></label>
+    ${window.showDirectoryPicker?'<button class="b" id="dirBtn" style="margin-left:6px">🗂 Open map</button>':''}
+    <button class="b" id="demoBtn" style="margin-left:6px">Gebruik verzonnen voorbeelddata</button>
+    <div class="small muted" style="margin-top:10px">De tool herkent elk bestand aan de inhoud, niet aan de naam. Meerdere bestanden tegelijk kiezen mag.</div></div>
+   ${S.bron==='eigen'?`<div class="warnbar">ℹ In deze mockup worden jouw <b>rules</b> echt ingelezen (tabbladen Verkennen en Matrix). Het data-vault-formaat is nog niet ingebouwd, dus de personen blijven verzonnen: uitkomsten in Wat-als, Afwijkingen en Testset zeggen nog niets over jouw rules.</div>`:''}
+   <div class="lokaal"><b>🔒 Alles blijft op deze computer</b><ul class="small" style="margin:6px 0 0">
+    <li>De bestanden worden alleen in het geheugen van dit browsertabblad gelezen. Er wordt niets verstuurd of opgeslagen. Tabblad sluiten = alles weg.</li>
+    <li>Technisch afgedwongen: de pagina verbiedt zichzelf elke netwerkverbinding (Content-Security-Policy <code>connect-src 'none'</code>).</li>
+    <li>Zelf controleren: zet wifi uit, of open de ontwikkelaarstools (F12) → tabblad Netwerk; daar verschijnt niets.</li>
+    <li>De pagina is één bestand met open broncode; versie en controlecode staan onderaan.</li></ul></div></div>`;
+}
+async function leesBestanden(list){
+  S.fouten=[];
+  for(const file of list){ const rec={naam:file.name,datum:new Date(file.lastModified).toLocaleDateString('nl-NL'),ms:file.lastModified};
+    try{ const text=await file.text(); const first=text.replace(/^\uFEFF/,'').split(/\r?\n/)[0].toLowerCase();
+      if(/condition|voorwaard/.test(first)){ const r=parseRulesFlexible(text); RULES=r.rules; RULES2=r.rules; S.bron='eigen'; rec.soort='rules'; rec.ok=true;
+        rec.info=`${r.rules.length} rules, scheidingsteken "${r.delim}", kolommen: ${r.kolommen.join(', ')}`; document.getElementById('fRules').textContent=file.name; }
+      else { const j=JSON.parse(text); const t=JSON.stringify(j).slice(0,20000).toLowerCase(); const n=Array.isArray(j)?j.length:Object.keys(j).length;
+        if(/contract/.test(t)){rec.soort='vault';rec.info=`${n} items herkend; formaat volgt na het voorbeeld`;}
+        else if(/mapping|source|target/.test(t)){rec.soort='mapping';rec.info=`${n} items herkend; formaat volgt na het voorbeeld`;}
+        else throw new Error('Onbekend bestand: geen rules, data vault of personmapping herkend'); }
+    }catch(e){ S.fouten.push(file.name+': '+e.message); continue; }
+    S.files=S.files.filter(x=>x.soort!==rec.soort).concat([rec]); }
+  render();
+}
+async function openMap(){ try{ const dir=await window.showDirectoryPicker(); const list=[];
+  for await (const h of dir.values()) if(h.kind==='file'&&/\.(csv|json|txt)$/i.test(h.name)) list.push(await h.getFile());
+  leesBestanden(list);}catch(e){} }
 function vVerkennen(){
   const q=S.q.toLowerCase(); const rs=RULES.filter(r=>!q||(r.naam+r.ruwCond+r.ents.join()).toLowerCase().includes(q));
   const ms=meldingen(RULES);
@@ -422,10 +481,14 @@ function render(){
   document.getElementById('nRules').textContent=RULES.length+' rules';
   document.getElementById('nPers').textContent=PERSONS.length+' personen';
   const W=werkelijk(); let ok=0,tot=0; PERSONS.forEach(p=>{const s=setOf(personEnts(p,RULES,S.peil),'ja');const w=W[p.id];const u=new Set([...s,...w]);tot+=u.size;u.forEach(e=>{if(s.has(e)&&w.has(e))ok++;});});
-  const k=document.getElementById('kalib'); const pc=100*ok/tot; k.textContent=`Overeenkomst met werkelijkheid: ${pc.toFixed(1).replace('.',',')}%`; k.className='badge '+(pc>97?'b-ok':'b-warn');
-  renderTabs(); const v={Verkennen:vVerkennen,Matrix:vMatrix,'Wat-als':vWatAls,Vergelijken:vVergelijken,Afwijkingen:vAfwijkingen,Testset:vTestset,Rapporten:vRapporten}[S.tab];
+  const k=document.getElementById('kalib'); const pc=100*ok/tot; if(S.bron==='eigen'){k.textContent='Niet gekalibreerd: uitkomsten zijn een benadering';k.className='badge b-warn';} else { k.textContent=`Overeenkomst met werkelijkheid: ${pc.toFixed(1).replace('.',',')}%`; k.className='badge '+(pc>97?'b-ok':'b-warn');}
+  renderTabs(); const v={Gegevens:vGegevens,Verkennen:vVerkennen,Matrix:vMatrix,'Wat-als':vWatAls,Vergelijken:vVergelijken,Afwijkingen:vAfwijkingen,Testset:vTestset,Rapporten:vRapporten}[S.tab];
   document.getElementById('main').innerHTML=v();
   const q=document.getElementById('q'); if(q){q.oninput=e=>{S.q=e.target.value;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);};}
+  const fi=document.getElementById('fileIn'); if(fi)fi.onchange=e=>leesBestanden([...e.target.files]);
+  const db=document.getElementById('dirBtn'); if(db)db.onclick=openMap;
+  const dm=document.getElementById('demoBtn'); if(dm)dm.onclick=()=>{RULES=parseRules(RULES_CSV);RULES2=parseRules(RULES_CSV_V2);S.bron='voorbeeld';S.files=[];document.getElementById('fRules').textContent='export-appelgaard-2026-12-09.csv';S.tab='Wat-als';render();};
+  const dr=document.getElementById('drop'); if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add('over');};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();leesBestanden([...e.dataTransfer.files]);};}
   const sc=document.getElementById('scen'); if(sc)sc.onchange=e=>{S.scen=+e.target.value;S.selPerson=null;render();};
   const fd=document.getElementById('fkD'); if(fd)fd.onchange=e=>{S.fkD=e.target.value;render();};
   const ft=document.getElementById('fkT'); if(ft)ft.onchange=e=>{S.fkT=e.target.value;render();};
@@ -435,6 +498,7 @@ document.getElementById('main').addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'); if(v){S.verkView=v.dataset.v;render();return;}
   const r=e.target.closest('[data-rap]'); if(r){S.rap=r.dataset.rap;render();}
 });
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
 render();
 </script>
 </body>

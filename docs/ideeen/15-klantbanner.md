@@ -1,63 +1,115 @@
-# 15 – Klantbanner: altijd zien in welke klant en omgeving je werkt (eigen voorstel)
+# 15 – Klantcockpit: startpagina met alle klanten, plus de klantbanner (eigen voorstel)
 
-**In één zin:** een Tampermonkey-script dat bovenaan HelloID, het Entra-portaal, het Azure-portaal en andere beheerportals een gekleurde balk toont met klantnaam en omgeving (*KLANT APPEL · PRODUCTIE*), en waarschuwt als je in productie op een knop als Opslaan of Publiceren klikt.
+**In één zin:** een lokale browserstartpagina met al je klanten. Per klant staan er links naar de omgevingen (HelloID test en productie, Entra, Azure, ServiceNow, documentatie) en de klantinformatie (afspraken, contactpersonen, aandachtspunten). Dezelfde gegevens voeden de **klantbanner**, die in elk portaal toont bij welke klant en in welke omgeving je bent.
 
 **Aannames**
-- Herkenning per site: HelloID via het subdomein (`<tenant>.helloid.com`). In Entra en Azure staat de tenant niet altijd in de URL; daar leest het script de getoonde directorynaam of de tenant-ID uit de pagina of de URL. Hoe betrouwbaar dat is, is **niet gecontroleerd**.
-- Klantnamen staan alleen in de lokale opslag van Tampermonkey (`GM_setValue`), per browserprofiel, nooit in de code. Zo blijft het script publiek te delen (idee 12).
-- Kwam voort uit idee 13; dit plan vervangt dat onderdeel daar.
+- Alles lokaal: geen server, geen account. De klantgegevens staan in bestanden op een plek die je werkgever goedkeurt (bijvoorbeeld een map in de OneDrive van je werkgever op een versleutelde laptop), **nooit** in de publieke repo. De repo bevat alleen de pagina, het script en verzonnen voorbeeldklanten.
+- Browser: Edge of Chrome. De pagina kan een lokale map lezen en schrijven via de File System Access API (Chromium). Firefox ondersteunt dat niet.
+- Herkenning voor de banner: HelloID via het subdomein (`<tenant>.helloid.com`). Entra en Azure via de tenant-ID of het domein in de URL of op de pagina; hoe betrouwbaar dat is, is **niet gecontroleerd**.
+- Uitbreiding op verzoek van de gebruiker (9 december 2026); vervangt de kandidaat "Klantstartpagina".
 
 ## Doelgroepen en toegevoegde waarde
 | Rol | Wat ze ermee doen | Waarde |
 | --- | --- | --- |
-| **Bouwer** | Wisselt per dag tussen vier of vijf klanttenants en ziet altijd welke het is | Voorkomt de duurste fout: een wijziging bij de verkeerde klant of in productie in plaats van test |
-| **FB** | Gebruikt alleen *TEST* (geel) en *PRODUCTIE* (rood) voor de eigen HelloID-omgevingen | Minder vergissingen tussen test en productie, zonder consultant |
-| **Verteller** | Laat in een demo zien in welke omgeving hij werkt; met de presentatiemodus (idee 16) verborgen of vervangen door "DEMO" | Publiek ziet direct dat het een testomgeving is; geen klantnaam in beeld |
-| **Ontwerper** | Werkt tijdelijk in meerdere omgevingen voor een analyse | Minder kans op vergissingen tijdens een vergelijking (idee 4) |
-| **Manager / HR** | Indirect | Minder incidenten door menselijke fouten |
+| **Bouwer** | Begint de dag op de startpagina: Ctrl+K, "app", Enter, en hij is in HelloID-productie van Klant Appel, met een rode banner | Sneller schakelen tussen klanten; nooit meer zoeken naar de juiste tenant-URL; minder vergissingen tussen klanten en omgevingen |
+| **Ontwerper** | Leest vóór een overleg de klantkaart: afspraken, contactpersonen, lopende punten, laatste notities | Goed voorbereid in twee minuten; context blijft bewaard tussen projecten |
+| **Verteller** | Zet de presentatiestand aan (idee 16): contactgegevens en notities verborgen, alleen klantnamen en logo's | Kan de pagina tonen in een teamoverleg ("zo werk ik") zonder klantinformatie te laten zien |
+| **Collega-consultants** | Gebruiken dezelfde pagina met hun eigen klantenmap | Een gedeelde werkwijze; bij overdracht van een klant geef je de klantmap door |
+| **FB** (variant) | Een eigen startpagina met de eigen omgevingen (test, acceptatie, productie) en leveranciersafspraken | Dezelfde winst in het eigen beheer |
 
 ## Hoe het eruitziet
 ```
-████ KLANT APPEL · PRODUCTIE ███████████████████████████████████ [⚙] ████   ← rood, 24 px, altijd bovenaan
-┌ HelloID ─────────────────────────────────────────────────────────────┐
-│ …                                                                    │
+┌ Klantcockpit ───────────────────────── 🔍 Ctrl+K  zoek klant, contact, omgeving… ── [⚙] ┐
+│ Recent:  Appel · Peer · Druif                                                        │
+├──────────────────────────────────────────────────────────────────────────────────────┤
+│ ┌ 🍎 Klant Appel ─────────────┐ ┌ 🍐 Klant Peer ──────────────┐ ┌ 🍇 Klant Druif ──────┐ │
+│ │ HelloID  [T] [P]            │ │ HelloID  [T] [A] [P]        │ │ HelloID  [P]         │ │
+│ │ Entra  Azure  SNOW  Docs    │ │ Entra  SNOW  Docs           │ │ Entra  SNOW          │ │
+│ │ ⚠ Cert. Graph: nog 21 dagen │ │ ⓘ Onderhoud do 18–20 u      │ │                      │ │
+│ │ 2 open punten               │ │                             │ │ 1 open punt          │ │
+│ └─────────────────────────────┘ └─────────────────────────────┘ └──────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────────────┘
 ```
-- **Kleuren:** productie rood, acceptatie oranje, test geel, eigen demo groen. Te wijzigen.
-- **Onbekende omgeving:** grijze balk *"Onbekende omgeving – klik om een naam te geven"*.
-- **Bevestiging in productie (optioneel per omgeving):** bij klikken op knoppen met tekst als *Opslaan*, *Publiceren* of *Verwijderen* eerst een venster *"Je werkt in PRODUCTIE bij Klant Appel. Doorgaan?"*.
-- **Tabbladtitel:** begint met `[APPEL-P]`, zodat je ook in de tabbladenbalk ziet wat open staat.
-- **Menu** (Tampermonkey-icoon): *Deze omgeving instellen…*, *Banner verbergen voor 10 minuten*, *Instellingen exporteren of importeren* (JSON, om naar een tweede browserprofiel over te zetten).
+**Klantkaart (klik op de klantnaam):**
+```
+🍎 Klant Appel                                        laatst bijgewerkt 02-12-2026  [Bewerk]
+Omgevingen   HelloID test · HelloID productie (rood) · Entra-tenant · Azure · Topdesk
+Contact      J. de Boer – FB IAM            ✉ Mail  💬 Teams  ☎
+             S. Visser – HR-applicatiebeheer ✉ Mail  💬 Teams
+             Account Team in ServiceNow →   (link naar het klantrecord, niet gekopieerd)
+Afspraken    Wijzigingen in productie alleen na akkoord van J. de Boer; change via ServiceNow
+             Onderhoudsvenster: do 18–20 u · Contract: beheer 8 u/maand
+Let op       AFAS-koppeling: medewerkers met twee contracten, zie notitie 14-10
+Open punten  ☐ Certificaat Graph vernieuwen (vóór 30-12)   ☐ Rule "Contractbeheer" herzien
+Notities     [Markdown, doorzoekbaar]
+```
+**Klantbanner** in de portals (zelfde kleur als de kaart):
+```
+████ KLANT APPEL · PRODUCTIE ████████████████████████████████████ [kaart] ████
+```
+Het tabblad heet `[APPEL-P] …`. Klik je in productie op Opslaan, Publiceren of Verwijderen, dan vraagt het script eerst om bevestiging (optioneel per omgeving). De knop **[kaart]** opent de klantkaart.
 
-## Scenario's
-1. **Bouwer** heeft HelloID-test en -productie van Klant Appel naast elkaar open. De tabbladen heten `[APPEL-T]` en `[APPEL-P]`; bij Publiceren in productie volgt een bevestiging.
-2. **FB** krijgt van de consultant een instellingenbestand met de twee omgevingen, importeert het via het menu en heeft direct de juiste kleuren.
+## Waar de gegevens staan
+Eén map met per klant één tekstbestand, leesbaar en bewerkbaar in elke editor:
+```
+Klantcockpit-data\
+  appel.md      ← kop in YAML (naam, kleur, emoji, omgevingen, contacten, afspraken) + vrije notities in Markdown
+  peer.md
+  instellingen.json
+```
+Voorbeeld van de kop:
+```yaml
+naam: Klant Appel
+kleur: "#c0392b"
+omgevingen:
+  - { naam: HelloID productie, url: "https://appel.helloid.com", type: productie, herken: "appel.helloid.com" }
+  - { naam: HelloID test, url: "https://appel-test.helloid.com", type: test, herken: "appel-test.helloid.com" }
+  - { naam: Entra, url: "https://entra.microsoft.com/…", type: productie, herken: "<tenant-ID>" }
+contacten:
+  - { naam: J. de Boer, rol: FB IAM, mail: j.deboer@appel.example }
+```
+Waarom zo: tekstbestanden zijn duurzaam, te doorzoeken, makkelijk door te geven bij een overdracht, en eventueel te bewaren in een **privé**-repo of SharePoint van je werkgever met geschiedenis.
 
-## Techniek
+## Hoe de banner aan de gegevens komt
 | Optie | Voor | Tegen |
 | --- | --- | --- |
-| A. **Eén Tampermonkey-script** (JavaScript) met een kleine "omgevingsherkenner" per site | Past in de bestaande repo en het updatemechanisme | Herkenning in Entra en Azure is kwetsbaar |
-| B. Bestaande extensies: [AzPeacock](https://chromewebstore.google.com/detail/azpeacock/jpbadbdbandbncmcldgkgngkhkdnhipp) (Azure-portalbalk in een kleur per directory), [Environment Highlighter](https://addons.mozilla.org/firefox/addon/environment-highlighter) (balk op basis van de URL) | Geen bouwwerk | Werken per product; HelloID en de bevestiging bij Publiceren zitten er niet in; extensies van één ontwikkelaar met brede rechten |
-| C. Een eigen kleur per browserprofiel (Edge of Chrome) per klant | Gratis, robuust | Werkt per profiel, niet per omgeving binnen een klant |
+| A. **Synchroniseren via de startpagina:** Tampermonkey draait ook op de startpagina, leest daar de omgevingen (alleen URL, herkenning, naam en kleur; geen contacten) en bewaart ze met `GM_setValue`. Elke keer dat je de startpagina opent, is de banner bijgewerkt | Eén bron, automatisch | Tampermonkey moet bij lokale bestanden mogen ("Toegang tot bestands-URL's toestaan" in de extensie-instellingen); werkt alleen in Chromium |
+| B. Exporteren en importeren: de startpagina maakt een klein JSON-bestand dat je via het Tampermonkey-menu importeert | Werkt overal | Handwerk bij elke wijziging |
 
-**Aanbeveling:** **A**, gecombineerd met **C** (een browserprofiel per klant is een goede gewoonte, en `ms-login-account` werkt al per profiel). Begin met HelloID (eenvoudig via de URL) en voeg Entra en Azure toe zodra de herkenning betrouwbaar blijkt. Bij twijfel toont het script de grijze balk, nooit een verkeerde naam.
+**Aanbeveling:** **A**, met **B** als terugvaloptie. De banner krijgt bewust alleen wat hij nodig heeft (naam, kleur, herkenning), geen contactgegevens.
 
-## Eerste werkende versie
-- HelloID via het subdomein; balk, tabbladtitel en menu "Deze omgeving instellen".
-- Opslag in `GM_setValue`; export en import als JSON.
-- Daarna: Entra en Azure, en de bevestiging in productie.
+## Techniek
+| Onderdeel | Taal | Toelichting |
+| --- | --- | --- |
+| Startpagina | HTML + TypeScript (één bestand) | Leest en schrijft de map via de File System Access API. De toegang tot de map wordt onthouden; de browser vraagt per sessie eenmalig om toestemming |
+| Zoeken (Ctrl+K) | TypeScript | Over klanten, contacten, omgevingen en notities |
+| Bewerken | Formulier voor de vaste velden, tekstvak voor notities | Schrijft terug naar `appel.md` |
+| Klantbanner | Tampermonkey-script (JavaScript) | In deze repo, met automatische updates (idee 12) |
+| Als startpagina | Instellen als opstartpagina van Edge of Chrome (een lokaal bestand mag). Het nieuw-tabbladscherm vervangen kan alleen met een extensie; niet nodig | |
+| Koppelingen | Certificaatwaarschuwingen uit de Wachter (10) of `certificaten.csv`; open punten als eenvoudige lijst | Later |
+
+## Bestaande alternatieven
+Browserfavorieten (geen context, geen banner), OneNote of een wiki per klant (context, maar geen snelle links of banner), CRM of ServiceNow (de officiële bron voor contactgegevens, maar traag voor dagelijks schakelen), startpagina-extensies (geen klantgegevens, data vaak in de cloud), en voor de banner alleen [AzPeacock](https://chromewebstore.google.com/detail/azpeacock/jpbadbdbandbncmcldgkgngkhkdnhipp) (Azure) of [Environment Highlighter](https://addons.mozilla.org/firefox/addon/environment-highlighter) (op basis van de URL). Wat ontbreekt: één persoonlijke cockpit die links, context en de banner combineert, volledig lokaal.
 
 ## Risico's
-- **Valse geruststelling:** een verkeerd herkende omgeving is erger dan geen banner. Daarom bij twijfel grijs, en per omgeving een sleutel die zeker uniek is (subdomein of tenant-ID).
-- **Klantdata:** klantnamen alleen lokaal. Het exportbestand is intern en hoort niet in een repo; de Deelcontrole (idee 6) vangt het.
-- **Werkgever:** alleen weergave, geen gegevens versturen; laag risico. Vermeld het wel bij de goedkeuring van de scripts (idee 12).
-- **Onderhoud:** portals veranderen; de herkenning staat per site in een eigen kleine functie, zodat een fix klein blijft.
+- **Klantgegevens:** contactpersonen zijn persoonsgegevens, afspraken zijn vertrouwelijk. Bewaar de map alleen op een plek die je werkgever goedkeurt. De pagina waarschuwt als de map in een git-map staat die geen privé-repo lijkt, en de Deelcontrole (06) blokkeert `Klantcockpit-data` in elke repo.
+- **Dubbele administratie:** contactgegevens veranderen. Link liever naar de bron (het ServiceNow-klantrecord met de Account Team Members, die `snow-preview` al toont) en houd hier alleen eigen notities en de contacten die je echt dagelijks nodig hebt. Elke kaart toont "laatst bijgewerkt".
+- **Banner die zich vergist:** bij twijfel een grijze balk ("onbekende omgeving"), nooit een verkeerde klantnaam. Herken op een sleutel die zeker uniek is (subdomein of tenant-ID).
+- **Werkgever:** een persoonlijk hulpmiddel. Als collega's het gebruiken, stem dan af of de officiële bron (CRM of ServiceNow) leidend blijft.
+
+## Eerste werkende versie
+1. Startpagina die de map leest, met klantkaarten en links; zoeken met Ctrl+K.
+2. Banner voor HelloID (subdomein), gevoed via de synchronisatie (optie A).
+3. Klantkaart met contacten en afspraken; bewerken.
+4. Later: Entra en Azure in de banner, bevestiging in productie, open punten, certificaatwaarschuwingen, en de presentatiestand (16).
 
 ## Open vragen
-- Staat de tenant-ID betrouwbaar in de URL van het Entra-portaal (`entra.microsoft.com`)? Eerst uitproberen in je eigen tenant.
+- Staat de tenant-ID betrouwbaar in de URL van het Entra-portaal? Eerst uitproberen in je eigen tenant.
+- Waar mag je bij je werkgever klantnotities bewaren (OneDrive, SharePoint, een privé-repo)?
 
 ## Omvang en eerste stappen
-Klein: 1 avond voor HelloID, 1 à 2 extra voor Entra en Azure.
-1. Script met balk en menu voor HelloID; zelf een week gebruiken.
-2. Tabbladtitel en export/import.
-3. Entra en Azure; bevestiging in productie.
-4. README-sectie en vertrouwenskaart (idee 12).
+Klein tot middel: 5 tot 6 avonden in totaal.
+1. Bestandsformaat vastleggen met drie verzonnen klanten (Appel, Peer, Druif).
+2. Startpagina: lezen, kaarten, zoeken (2 avonden).
+3. Banner voor HelloID met synchronisatie (1 à 2 avonden).
+4. Klantkaart bewerken; Entra en Azure (2 avonden).

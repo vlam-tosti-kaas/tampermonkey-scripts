@@ -2,6 +2,8 @@
 
 **In één zin:** een commando dat een connectorscript leest en er een Mermaid-stroomdiagram van maakt, in twee detailniveaus: een **technisch** diagram per actie voor consultants, en een **levensloopplaat** in gewone taal ("wat gebeurt er bij in dienst, wijziging en uit dienst") voor de klant.
 
+> **Koppeling met [20 – Rule Studio](20-business-rule-studio.md):** de levensloopplaat kan het *wanneer* (tijdcondities uit de business rules, zoals `daysbeforecontract`) uit de rule-motor halen, in plaats van het met de hand in te vullen. De connector levert het *wat*.
+
 **Aannames**
 - Invoer: de actiescripts van een V2-target-connector (`create.ps1`, `update.ps1`, `enable.ps1`, `disable.ps1`, `delete.ps1`, permissions). Die vorm staat in het publieke [V2-template](https://github.com/Tools4everBV/HelloID-Conn-Prov-Target-V2-Template).
 - Wanneer HelloID welke actie aanroept (bijvoorbeeld hoeveel dagen na uit dienst er verwijderd wordt) staat in de HelloID-configuratie, niet in het script. Dat deel is **niet gecontroleerd** en moet in de levensloopplaat met de hand worden ingevuld.

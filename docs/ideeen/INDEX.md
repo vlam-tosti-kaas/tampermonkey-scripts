@@ -39,7 +39,7 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 | 11 | Toegangscheck | Lichte access review met bewijs | M | herzien | [11](11-access-review.md) |
 | 13 | ServiceNow-gemak | Ticket kopiëren, standaardteksten (klantbanner en presentatiemodus: zie 15 en 16) | K | herzien | [13](13-gebruikersscripts-bedrijfstools.md) |
 | 14 | Testpersoneel | *Eigen voorstel:* generator voor verzonnen NL HR-exports | K-M | herzien | [14](14-testdatagenerator.md) |
-| 15 | Klantbanner | *Eigen voorstel:* altijd zien in welke klant en omgeving je werkt | K | klaar | [15](15-klantbanner.md) |
+| 15 | Klantcockpit | *Eigen voorstel:* lokale startpagina met alle klanten (links, afspraken, contacten) + klantbanner in de portals | K-M | klaar | [15](15-klantbanner.md) |
 | 16 | Presentatiemodus | *Eigen voorstel:* persoonsgegevens vervagen tijdens schermdelen | K-M | klaar | [16](16-presentatiemodus.md) |
 | 17 | Plakcontrole | *Eigen voorstel:* tekst en scripts controleren vóór het delen | K | klaar | [17](17-plakcontrole.md) |
 | 18 | Aanleverkit | *Eigen voorstel:* HR levert exports gecontroleerd en gepseudonimiseerd aan | M | klaar | [18](18-veilig-aanleveren-hr.md) |
@@ -65,7 +65,7 @@ Elk plan beschrijft per rol wat de tool oplevert. Niet elke rol komt in elk plan
 | 12 Scriptwinkel | | ○ | | ● | ○ | ○ |
 | 13 ServiceNow-gemak | | ○ | | ● | ○ | ○ |
 | 14 Testpersoneel | | ○ | ○ | ● | ● | ● |
-| 15 Klantbanner | | ● | | ● | ○ | ○ |
+| 15 Klantcockpit | | ● | | ● | ○ | ○ |
 | 16 Presentatiemodus | ○ | ○ | | ○ | ○ | ● |
 | 17 Plakcontrole | | ○ | ○ | ● | ○ | ● |
 | 18 Aanleverkit | ○ | ○ | ● | ○ | ● | ○ |
@@ -123,7 +123,7 @@ Nieuwe ideeën na de tweede ronde. ⭐ = aanbevolen om als eerste uit te werken.
 | ~~Acceptatietestset~~ → opgenomen in **20** | Uit rules en testpersonen de kleinste set personen kiezen die elke rule minstens één keer raakt, plus de randgevallen. Levert een testscript voor de acceptatie vóór livegang | Bouwer, FB | 14, 02 |
 | **Bronkwaliteitscheck** | Periodieke controle van de HR-export: ontbrekende of rondlopende managerketens, onbekende functiecodes, toekomstige mutaties, dubbele e-mailadressen. Als rapport voor HR | HR, FB | 18, 09 |
 | **Mapping-uitlegger** | `fieldMapping.json` (bestaat in het V2-template) omzetten naar een tabel "HR-veld → doelveld" in gewone taal | HR, FB, Verteller | 04 |
-| **Klantstartpagina** | Lokale startpagina per klant: links naar de HelloID-omgevingen, het portaal, documentatie en de ServiceNow-wachtrij, met het juiste browserprofiel | Bouwer | 15 |
+| ~~Klantstartpagina~~ → opgenomen in **15 Klantcockpit** | Lokale startpagina per klant: links naar de HelloID-omgevingen, het portaal, documentatie en de ServiceNow-wachtrij, met het juiste browserprofiel | Bouwer | 15 |
 | ~~Workshopkit rolmodel~~ → deels in **20** (presentatiestand, matrix) | Afdrukbare matrix en kaarten uit de Rechtenmatrix voor een workshop met managers; ingevulde resultaten worden de "gewenste matrix" | Verteller, Ontwerper, Manager | 02 |
 | **HelloID-snippets voor VS Code** | Codefragmenten voor vaste patronen (DryRun-blok, AuditLogs, foutafhandeling), in lijn met de lint | Bouwer | 07 |
 
@@ -131,3 +131,19 @@ Nieuwe ideeën na de tweede ronde. ⭐ = aanbevolen om als eerste uit te werken.
 
 ## Update 9 december
 De gebruiker koos de business-rules-tooling als speerpunt. **Plan 20 (Rule Studio)** is nu het belangrijkste plan. Fase 1 (lezer + Verkennen) vervangt plan 01 als eerste bouwproject, na de kleine veiligheidsstappen 06 en 15.
+
+## Focus van de gebruiker (9 december)
+Voorkeur: **20 Rule Studio**, **03 Connector-plaat**, **07 HelloID-lint** en **15 Klantcockpit**.
+
+**Samenhang**
+- **07 en 03** delen de ontleding van connectorscripts (AST). Bouw eerst 07 (kleiner, direct nut), dan gebruikt 03 dezelfde ontleding.
+- **03 en 20** vullen elkaar aan in de levensloopplaat: de rules (20) bepalen *wanneer* iemand in scope komt (bijvoorbeeld `daysbeforecontract`), de connector (03) bepaalt *wat* er dan gebeurt. Samen vormen ze het volledige verhaal "wat gebeurt er met een nieuwe medewerker" voor HR en managers.
+- **15** staat los en levert de snelste winst in het dagelijks werk.
+
+**Voorgestelde volgorde**
+1. 06 Deelcontrole (1 avond, veiligheid eerst).
+2. 15 Klantcockpit, eerste versie (startpagina en banner voor HelloID).
+3. 20 Rule Studio fase 0 en 1 (vragen, testgevallen, lezer, Verkennen).
+4. 07 HelloID-lint (HID001, 002, 004, 007).
+5. 20 fase 2 en 3 (Matrix, Vergelijken, rule-motor met Wat-als).
+6. 03 Connector-plaat, met de tijdinformatie uit 20 in de levensloopplaat.

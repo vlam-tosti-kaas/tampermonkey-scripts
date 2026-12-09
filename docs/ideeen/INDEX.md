@@ -110,3 +110,20 @@ Daarna **17 Plakcontrole** (hergebruikt de regels van 06), **02 Rechtenmatrix** 
 ### Wat elke tool vooraf nodig heeft
 - **Toestemming werkgever:** 05, 10 (maandrapport), 11 en 12/13 (scripts op bedrijfssystemen). Eén gesprek voor alles samen is efficiënter dan losse vragen.
 - **Navragen bij Tools4ever of partnerkanalen:** het exportformaat van de business rules, welke andere exports er zijn, gedeelde code tussen acties, meldingen bij een offline agent. Dit raakt 01, 02, 04, 08 en 10.
+
+## Kandidaten (nog niet uitgewerkt)
+Nieuwe ideeën na de tweede ronde. ⭐ = aanbevolen om als eerste uit te werken.
+
+| Kandidaat | Wat | Vooral voor | Bouwt op |
+| --- | --- | --- | --- |
+| ⭐ **Naamconventietester** | Een naamconventie (UPN, e-mail, sAMAccountName, weergavenaam) loslaten op testpersonen of een gepseudonimiseerde export. Toont de uitkomst, conflicten, te lange namen (sAMAccountName max. 20 tekens), accenten en tussenvoegsels | Ontwerper, HR, FB | 14, 05 |
+| ⭐ **Wat-als-simulator** | "Als afdeling Inkoop per 1 januari opgaat in Logistiek, of als deze rule wijzigt: wie krijgt wat erbij of verliest wat?" Vooraf de gevolgen van een HR-reorganisatie of rulewijziging zien | HR, Manager, Ontwerper | 02, 19 (rule-evaluatie) |
+| ⭐ **Foutenwoordenboek** | Doorzoekbare verzameling connector- en HelloID-foutmeldingen met oorzaak en oplossing in gewone taal; gedeeld met collega's (Markdown in git, als statische site). Voedt het maandrapport (10) | FB, Bouwer, Verteller | 10 |
+| **Acceptatietestset** | Uit rules en testpersonen de kleinste set personen kiezen die elke rule minstens één keer raakt, plus de randgevallen. Levert een testscript voor de acceptatie vóór livegang | Bouwer, FB | 14, 02 |
+| **Bronkwaliteitscheck** | Periodieke controle van de HR-export: ontbrekende of rondlopende managerketens, onbekende functiecodes, toekomstige mutaties, dubbele e-mailadressen. Als rapport voor HR | HR, FB | 18, 09 |
+| **Mapping-uitlegger** | `fieldMapping.json` (bestaat in het V2-template) omzetten naar een tabel "HR-veld → doelveld" in gewone taal | HR, FB, Verteller | 04 |
+| **Klantstartpagina** | Lokale startpagina per klant: links naar de HelloID-omgevingen, het portaal, documentatie en de ServiceNow-wachtrij, met het juiste browserprofiel | Bouwer | 15 |
+| **Workshopkit rolmodel** | Afdrukbare matrix en kaarten uit de Rechtenmatrix voor een workshop met managers; ingevulde resultaten worden de "gewenste matrix" | Verteller, Ontwerper, Manager | 02 |
+| **HelloID-snippets voor VS Code** | Codefragmenten voor vaste patronen (DryRun-blok, AuditLogs, foutafhandeling), in lijn met de lint | Bouwer | 07 |
+
+**Observatie:** een gedeelde **rule-motor** (eenvoudige business rules uitvoeren op personen) komt nu terug in 02, 19, de Wat-als-simulator en de Acceptatietestset. Die verdient een eigen ontwerp met testgevallen, en hangt sterk af van het exportformaat van de rules.

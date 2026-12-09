@@ -2,6 +2,8 @@
 
 **In één zin:** een lokale analyse die de werkelijke groepslidmaatschappen (uit AD of Entra) vergelijkt met wat HelloID volgens de business rules toekent, en drie lijsten maakt: **handmatig toegekend** (geen rule), **ontbreekt** (rule zegt ja, lidmaatschap is er niet) en **in orde**. Dit is de basis voor een gerichte access review (idee 11), voor het opruimen van groepen, en voor het verbeteren van het rolmodel.
 
+> **Onderdeel van [20 – Rule Studio](20-business-rule-studio.md)** (tabbladen Afwijkingen en Kalibratie).
+
 **Aannames**
 - Invoer 1: een export van groepslidmaatschappen (AD via PowerShell, of het Entra-portaal), met een sleutel om personen te koppelen (personeelsnummer of UPN).
 - Invoer 2, bij voorkeur: een export uit HelloID van **wat HelloID per persoon toekent** (entitlements). Op het feedbackforum wordt een export van de entitlementgeschiedenis genoemd ([forumbericht](https://helloid.canny.io/provisioning/p/priovisioning-export-error-from-entilements-history-to-a-csv)); welke exports er precies zijn en welke kolommen ze hebben, is **niet gecontroleerd**.

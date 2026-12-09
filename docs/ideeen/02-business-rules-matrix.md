@@ -2,6 +2,8 @@
 
 **In één zin:** een extra tabblad in de Rules-verkenner (idee 1) dat de rules toont als matrix, met rechten als rijen en afdelingen of functies als kolommen, zodat gaten, overlap en uitzonderingen in één oogopslag zichtbaar zijn.
 
+> **Onderdeel van [20 – Rule Studio](20-business-rule-studio.md)** (tabblad Matrix).
+
 **Aannames**
 - Bouwt op idee 1: dezelfde pagina, dezelfde CSV-lezer.
 - Voorwaarden kunnen meer zijn dan "veld = waarde" (EN/OF, "bevat", "niet gelijk aan"). Hoe dat in de export staat, is **niet gecontroleerd**.

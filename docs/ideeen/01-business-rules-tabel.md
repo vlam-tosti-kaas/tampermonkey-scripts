@@ -2,6 +2,8 @@
 
 **In één zin:** een HTML-bestand waar je de CSV-export van de business rules in sleept, waarna je in begrijpelijke taal ziet wie wat krijgt, kunt zoeken en filteren, en twee exports kunt vergelijken.
 
+> **Onderdeel van [20 – Rule Studio](20-business-rule-studio.md)** (tabblad Verkennen en Vergelijken). Formaat van de export, voor zover bekend: kolommen Naam, Categorie, Conditions, Entitlements; waarden in een cel gescheiden door komma's.
+
 **Aannames**
 - HelloID Provisioning kan business rules exporteren naar CSV. Dit staat in een gebruikersverzoek op het HelloID-feedbackforum. De kolomindeling heb ik **niet kunnen controleren** (docs.helloid.com was onbereikbaar). Daarom werkt de tool met kolomkoppeling in plaats van vaste kolomnamen.
 - Een rule bestaat grofweg uit: naam, voorwaarden (bijvoorbeeld afdeling of functie) en rechten per doelsysteem (account, groepen, licenties). Dit komt uit de publieke uitleg van Tools4ever; de vorm in de CSV is onbekend.
